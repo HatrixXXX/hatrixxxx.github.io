@@ -2,7 +2,7 @@
 
 这是 `https://hatrix.site` 的 Astro 源码。站点采用纯静态输出，文章、索引页、RSS 和站点地图都在构建期生成，发布产物位于 `dist/`。
 
-文档入口见 [docs/README.md](docs/README.md)，包含现行规则和历史设计记录的阅读说明。
+文档入口见 [docs/README.md](docs/README.md)，包含现行规则和运维说明。
 
 ## 开发环境
 
@@ -23,16 +23,12 @@ pnpm install --frozen-lockfile
 
 ```powershell
 pnpm dev
-pnpm test:run
 pnpm check
-pnpm check:images
 pnpm build
 pnpm check:protected
-pnpm check:site
-pnpm test:e2e
 ```
 
-`pnpm build` 会依次运行远程图片预检、生成静态站点并执行加锁内容泄漏审计。只想检查图片时，可单独运行 `pnpm check:images`；检查现有 `dist/` 时用 `pnpm check:protected`。`build` 和 `check:images` 会自动启用 Node 的环境代理支持；本机需要代理联网时，保留标准的 `HTTPS_PROXY` 配置即可。
+`pnpm build` 会生成静态站点并执行加锁内容防泄露检查。检查现有 `dist/` 时用 `pnpm check:protected`。`build` 会自动启用 Node 的环境代理支持；本机需要代理联网时，保留标准的 `HTTPS_PROXY` 配置即可。
 
 ## 内容目录
 
@@ -96,7 +92,7 @@ git clone https://github.com/HatrixXXX/hatrix-snippets.git .private-snippets
 
 随笔总览和每篇详情使用现有 `HATRIX_ADMIN_KEY` 解锁，标题、摘要、日期和正文进入加密产物。正文默认引用批准的固定提交图床图片，引用在解锁后才挂载，但图片文件本身公开，不受页面锁保护。旧内容目录内的 Markdown 相对图片仍可随正文加密。随笔 URL 和封面也公开可访问。
 
-内容提交并推送到随笔仓库的 `master` 后，`notify-site.yml` 会发送 `snippets-updated` 和完整提交 SHA，触发公开站点构建部署；该仓库需配置 `HATRIX_SITE_DISPATCH_TOKEN`。公开站点的 `master` 推送和手动运行也会读取随笔仓库的最新提交。生产工作流使用只读 deploy key 和站点仓库 Secret `HATRIX_SNIPPETS_DEPLOY_KEY` 读取随笔，pull request 则使用空的测试目录。
+内容提交并推送到随笔仓库的 `master` 后，`notify-site.yml` 会发送 `snippets-updated` 和完整提交 SHA，触发公开站点构建部署；该仓库需配置 `HATRIX_SITE_DISPATCH_TOKEN`。公开站点的 `master` 推送和手动运行也会读取随笔仓库的最新提交。生产工作流使用只读 deploy key 和站点仓库 Secret `HATRIX_SNIPPETS_DEPLOY_KEY` 读取随笔。
 
 ## 秘境内容
 
@@ -122,7 +118,7 @@ git clone https://github.com/HatrixXXX/hatrix-sanctuary.git .private-sanctuary
 
 首页采用参考图的两侧透视卡片排布，中央展示透明角色立绘，位于背景之上、入口面板之下。`1920×1080` 画布按有效 CSS 视口等比缩放；超宽屏将左右两组移向屏幕边缘，组内排布保持不变，竖屏保留上下空白。`src/pages/index.astro` 用 `leftPanels` 定义左侧四角，用 `rightPanels` 定义右侧平面内矩形；右侧全部卡片共用父层的一次 `matrix3d` 投影，主要行列间隔为 12 个设计像素。首页没有滚动条，也不渲染普通导航栏、页脚或 Sakana。
 
-左上以小图标提供站内搜索，中左保留等级圆环和 Hatrix 名称。左下的金句、播放器、友链、留言板与实验场共用仿射平面：金句与下排、三张小卡片彼此间隔 8 个设计像素，三张小卡片叠起后与高 289px 的播放器对齐。金句语料位于 `src/data/home-quotes.ts`，每 6 秒按随机轮次切换；长句自动缩小字号并保持单行，减少动态效果时取消切换动画。右上辉光管时钟每秒显示本地时间。博客卡片进入 `/blogs/`；随笔占分组左侧整高，右侧“效率提升”标题下方并排收藏夹和工具箱。右侧底部是秘境和资讯，左下实验场仍进入 `/playground/`；秘境从私有仓库读取文章，资讯暂为空状态；实验场在全站导航、搜索、返回按钮和内页背景下展示三维电子工作台。当前布局细节见 `DESIGN.md`，历史方案见[首页设计记录](docs/superpowers/specs/2026-09-25-home-dashboard-design.md)。
+左上以小图标提供站内搜索，中左保留等级圆环和 Hatrix 名称。左下的金句、播放器、友链、留言板与实验场共用仿射平面：金句与下排、三张小卡片彼此间隔 8 个设计像素，三张小卡片叠起后与高 289px 的播放器对齐。金句语料位于 `src/data/home-quotes.ts`，每 6 秒按随机轮次切换；长句自动缩小字号并保持单行，减少动态效果时取消切换动画。右上辉光管时钟每秒显示本地时间。博客卡片进入 `/blogs/`；随笔占分组左侧整高，右侧“效率提升”标题下方并排收藏夹和工具箱。右侧底部是秘境和资讯，左下实验场仍进入 `/playground/`；秘境从私有仓库读取文章，资讯暂为空状态；实验场在全站导航、搜索、返回按钮和内页背景下展示三维电子工作台。当前布局细节见 `DESIGN.md`。
 
 直接打开或刷新页面时，加载环等待首屏可见图片、背景、装饰素材和字体；裁切区域之外的图片、尚未打开的作品详情和留言服务不阻挡首屏。站内导航保留双瓣开合转场，各项资源并行准备，解码成功的装饰图片在后续导航中复用。首页还等待完整人物分块与播放器布局：布局等待最多 8 秒，人物加载失败或持续 30 秒未完成时隐藏立绘，避免显示残缺人物。客户端脚本本身未能加载时，首页遮罩在 30 秒、内页遮罩在 8 秒后退场。
 
@@ -221,11 +217,11 @@ export const playlist: readonly Track[] = [
 
 博客、随笔和秘境的封面与正文图片默认上传公开仓库 `HatrixXXX/Hatrix-s-Blog-Image`，使用批准的固定提交 URL。图片公开可访问，随笔和秘境的页面锁只保护文本及解锁后挂载的图片引用，不保护图床文件。上传完成并替换引用后，可删除对应本地原文件；不要改动首页人物、背景等其他已选素材。
 
-`check:images` 会读取博客、随笔和秘境的封面和正文图片，连同默认封面去重后检查。换封面或增删图片后，双击 `push-posts.cmd` 即可提交和推送内容。新增图床提交时，将获批的完整 commit SHA 加到 [图床白名单](src/lib/safe-url.ts)，并先推送站点仓库。Astro 从这份清单生成 jsDelivr 和 GitHub Raw 的精确路径规则。
+换封面或增删图片后，双击 `push-posts.cmd` 即可提交和推送内容。新增图床提交时，将获批的完整 commit SHA 加到 [图床白名单](src/lib/safe-url.ts)，并先推送站点仓库。Astro 从这份清单生成 jsDelivr 和 GitHub Raw 的精确路径规则。
 
 统一默认封面由 `src/config/article-images.ts` 的 `DEFAULT_ARTICLE_COVER` 提供，地址为 `https://cdn.jsdelivr.net/gh/HatrixXXX/Hatrix-s-Blog-Image@a34cd33600165dd0b2b40e041434f85c54aaed07/img/article-covers/default-cover.webp`，不再保留本地默认封面文件。当前秘境封面也使用批准的图床地址，图片内容和视觉样式不变。
 
-构建会检查这些地址，并把结果写到忽略提交的 `reports/image-check.json`：题图失败会终止构建，正文位图失败时会改用本地占位图并保留原地址。
+题图由 Astro 在构建时读取和处理；正文远程图片保留原地址，由浏览器加载。
 
 人物运行时资源为 `public/assets/home/character-parts/*.webp`，分块源 PNG 位于 `public/assets/home/character-parts-source/`；原始 v5 PNG 保留作合成和视觉核对基准。禁用 JavaScript 时显示同目录的静态 WebP 回退图；启用 JavaScript 时不请求该图。首页使用 `public/assets/home/cover.webp`，原图为同目录的 `cover.png`，以灰紫色调衔接人物；其他页面使用 `public/assets/backgrounds/background.webp`，用户选定的原图 `background.png` 保留在同目录，独立维护。人物立绘未改。
 
@@ -253,26 +249,19 @@ key 输入框使用 `autocomplete="off"`，但浏览器或扩展是否保存、�
 
 如果 key、固定盐、Argon2id 参数和格式版本都没变，普通内容更新和重新构建不会让现有浏览器凭据失效，即使新密文因随机 IV 而不同。已经下载或缓存的旧密文无法从静态站追溯删除；知道旧 key 的人仍可能解密旧副本。
 
-## 测试矩阵
+## 构建与检查
 
 | 命令 | 检查内容 |
 | --- | --- |
-| `pnpm test:run` | 内容 schema、旧文章 URL、排序分页、图片和构建检查脚本 |
 | `pnpm check` | Astro 与 TypeScript 诊断 |
-| `pnpm check:images` | 远程图片 inventory、固定 commit 与可访问性 |
-| `pnpm build` | 图片预检、静态构建与加锁内容泄漏审计 |
+| `pnpm build` | 静态构建与加锁内容防泄露检查 |
 | `pnpm check:protected` | 现有 `dist/` 的加锁正文、资源、索引和 sitemap 泄漏审计 |
-| `pnpm check:site` | 文章、随笔和秘境路由、CNAME、站内链接和发布体积 |
-| `pnpm test:e2e` | Chromium 的桌面、平板和手机检查，以及 Windows 视觉基线 |
 
-Pages workflow 不运行视觉套件，避免 Linux 渲染差异改写 Windows 基线。日常修改和推送前不自动运行本地验收；推送后跟踪对应提交的 GitHub Actions，失败时读取日志、修复并重推，直到相关工作流全部通过。本地检查仅在用户明确要求，或修复 CI 失败需要时按最小范围运行。
-
-浏览器套件覆盖博客路径、文章数量、普通页页脚、Coverflow、实验场三维场景、About 装饰层和视觉基线。
-随笔为空时，`check:site` 使用代码中的固定链接基线；有随笔时逐条检查站内链接，不锁总数。新增或删除页面、导航项后的机械更新流程见 `docs/operations/testing.md`，不要在 README 中复制当前总数。
+日常修改和推送前不自动运行本地验收；推送后跟踪对应提交的 GitHub Actions，失败时读取日志、修复并重推，直到相关工作流全部通过。本地检查仅在用户明确要求，或修复 CI 失败需要时按最小范围运行。
 
 ## 安全边界
 
-生产页面通过 HTML CSP 限制脚本、框架、图片和其他资源来源，并使用 `strict-origin-when-cross-origin` Referrer Policy。CSP 只在生产构建输出，开发服务器仍使用 Vite HMR。Argon2 由 `hash-wasm` 执行，因此策略只为 WebAssembly 编译保留 `'wasm-unsafe-eval'`，不允许通用 `'unsafe-eval'`。生产环境额外允许经过审计的 Vercount 脚本 `https://events.vercount.one/js`；构建检查仍按完整 URL 拒绝同源下的其他脚本。新增第三方脚本、框架、远程图片或媒体来源时，先更新安全策略和构建产物测试，不能只放宽 `default-src`。
+生产页面通过 HTML CSP 限制脚本、框架、图片和其他资源来源，并使用 `strict-origin-when-cross-origin` Referrer Policy。CSP 只在生产构建输出，开发服务器仍使用 Vite HMR。Argon2 由 `hash-wasm` 执行，因此策略只为 WebAssembly 编译保留 `'wasm-unsafe-eval'`，不允许通用 `'unsafe-eval'`。生产环境额外允许经过审计的 Vercount 脚本 `https://events.vercount.one/js`。新增第三方脚本、框架、远程图片或媒体来源时，先更新安全策略，不能只放宽 `default-src`。
 
 已发布 Markdown 会在构建期拒绝可执行原始 HTML、事件属性、危险 URL scheme 和未固定的远程图片。检查失败时修改内容或明确更新允许边界，不要用 sanitizer 静默删除正文。
 
@@ -280,20 +269,19 @@ Pages workflow 不运行视觉套件，避免 Linux 渲染差异改写 Windows �
 
 Cloudflare 没有启用 HSTS preload、Bot Fight Mode、全站验证码、全站限流或自定义缓存规则。外部配置、验证命令和回退顺序见 [`docs/operations/cloudflare.md`](docs/operations/cloudflare.md)。
 
-Pages workflow 的 Action 必须固定到完整 commit SHA，checkout 不保留凭据，手动部署只能使用 `master`。升级 Action 时同时更新版本注释和项目配置测试。
+Pages workflow 的 Action 必须固定到完整 commit SHA，checkout 不保留凭据，手动部署只能使用 `master`。升级 Action 时同时更新版本注释。
 
-生产依赖审计只忽略 `GHSA-ch52-4w7c-c8xp`。该公告影响共享 HTTP 缓存，当前没有修复版本；本站只在 Astro 静态构建阶段引入相关包，部署产物不包含共享缓存服务。Astro 解析到修复版本后应删除此项豁免。不得改用 `--ignore-unfixable` 或降低审计等级。
+手动运行生产依赖审计时，配置只忽略 `GHSA-ch52-4w7c-c8xp`。该公告影响共享 HTTP 缓存，当前没有修复版本；本站只在 Astro 静态构建阶段引入相关包，部署产物不包含共享缓存服务。Astro 解析到修复版本后应删除此项豁免。不得改用 `--ignore-unfixable` 或降低审计等级。
 
 ## 部署
 
-`.github/workflows/pages-deploy.yml` 支持六种入口：
+`.github/workflows/pages-deploy.yml` 支持以下生产部署入口：
 
 - 文章私有仓库 `master` push：`notify-site.yml` 发送 `blogs-updated` 和完整 `github.sha`。公开 workflow 校验 SHA，检出这个精确的文章提交，并核对实际 `git rev-parse HEAD` 后构建和部署。
 - 随笔私有仓库 `master` push：`notify-site.yml` 发送 `snippets-updated` 和完整 `github.sha`。公开 workflow 校验 SHA，检出这个精确的随笔提交，并核对实际 `git rev-parse HEAD` 后构建和部署。
 - 秘境私有仓库 `master` push：`notify-site.yml` 发送 `sanctuary-updated` 和完整 `github.sha`。公开 workflow 校验 SHA，检出这个精确的秘境提交，并核对实际 `git rev-parse HEAD` 后构建和部署。
 - 公开仓库 `master` push：检出私有仓库默认分支当时的 HEAD，记录实际完整 SHA，再构建和部署。
 - 手动运行公开 workflow：同样读取私有仓库默认分支当时的 HEAD，记录实际完整 SHA，再构建和部署。
-- 公开仓库 pull request：只使用 `tests/fixtures/private-blogs`、`tests/fixtures/private-snippets`、`tests/fixtures/private-sanctuary` 和测试 key 运行单元测试、Astro check、build 与 fixture 模式的 `check:site`，不读取生产 Secret、正式私有仓库，也不部署。
 
 生产构建或检查失败时，deploy job 不会运行，线上仍保留上一个 Pages 版本。自定义域名写在 `public/CNAME`，Astro 构建后必须原样出现在 `dist/CNAME`。
 
@@ -315,13 +303,10 @@ Twikoo 前端脚本固定为 2.0.13，按需加载并校验 SRI；文章和留�
 
 内容目录变量使用 `HATRIX_BLOGS_DIR` 和 `HATRIX_SANCTUARY_DIR`。为继续使用已配置的凭据，GitHub Secret 名称保留 `HATRIX_CONTENT_TOKEN` 和 `HATRIX_PLANS_DEPLOY_KEY`，分别用于博客仓库和秘境仓库；仓库改名无需重新配置其值。
 
-不要恢复根目录 `CNAME`，也不要提交 `.env.local`、`.private-blogs/`、`.private-snippets/`、`.private-sanctuary/`、`dist/`、`.astro/`、`reports/` 或 Playwright 运行产物。
+不要恢复根目录 `CNAME`，也不要提交 `.env.local`、`.private-blogs/`、`.private-snippets/`、`.private-sanctuary/`、`dist/`、`.astro/`。
 
 ## 构建失败排查
 
-先区分图片预检和保护审计：
-
-- `pnpm check:images` 检查 jsDelivr inventory 和远程地址，把结果写入 `reports/image-check.json`。如果视觉差异只发生在含远程图片的文章，先看报告。网络恢复后重跑 `pnpm check:images`，清理根目录 `.astro/` 和 `node_modules/.astro/data-store.json`，执行 `pnpm exec astro sync`，再运行构建或视觉测试。不要用 inventory 或视觉基线更新掩盖远程图片失败。
 - `pnpm check:protected` 检查现有 `dist/` 是否含加锁正文片段、原图片字节、原文件名、错误的索引规则或 sitemap URL。加锁正文使用远程图片、绝对路径或越界相对路径时，Astro 渲染会先失败。修正文或加密边界；不要放宽审计、替换期望密文，或把泄漏输出当成新基线。
 
 生产构建还可能因 `.private-blogs/posts/`、`.private-snippets/snippets/` 或 `.private-sanctuary/sanctuary/` 缺失、`HATRIX_ADMIN_KEY` 未配置或不足 8 个字符、schema 错误、私有 token、随笔或秘境只读 deploy key 权限不足而停止。排查 Secret 时只确认名称、所在仓库和授权范围，不要打印值。

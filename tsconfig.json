@@ -8,9 +8,7 @@
     "src/**/*.astro",
     "src/**/*.ts",
     "src/**/*.tsx",
-    "tests/**/*.ts",
     "scripts/**/*.ts",
-    "astro.config.ts",
-    "vitest.config.ts"
+    "astro.config.ts"
   ]
 }

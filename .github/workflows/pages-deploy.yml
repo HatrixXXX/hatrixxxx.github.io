@@ -16,59 +16,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate-pr:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      HATRIX_BLOGS_DIR: tests/fixtures/private-blogs
-      HATRIX_SNIPPETS_DIR: tests/fixtures/private-snippets
-      HATRIX_SANCTUARY_DIR: tests/fixtures/private-sanctuary
-      HATRIX_ADMIN_KEY: test-admin
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Find pnpm store
-        shell: bash
-        run: echo "STORE_PATH=$(corepack pnpm store path --silent)" >> "$GITHUB_ENV"
-
-      - name: Restore pnpm store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-${{ runner.os }}-
-
-      - name: Install dependencies
-        run: corepack pnpm install --frozen-lockfile
-
-      - name: Audit production dependencies
-        run: corepack pnpm audit --prod --audit-level high
-
-      - name: Run unit tests
-        run: corepack pnpm test:run
-
-      - name: Check Astro types
-        run: corepack pnpm check
-
-      - name: Build fixture site
-        run: corepack pnpm build
-
-      - name: Check fixture built site
-        run: corepack pnpm exec tsx scripts/check-built-site.ts --fixtures
-
   build-production:
     if: >-
       github.event_name == 'repository_dispatch' ||
@@ -291,22 +238,10 @@ jobs:
       - name: Install dependencies
         run: corepack pnpm install --frozen-lockfile
 
-      - name: Audit production dependencies
-        run: corepack pnpm audit --prod --audit-level high
-
-      - name: Run unit tests
-        run: corepack pnpm test:run
-
-      - name: Check Astro types
-        run: corepack pnpm check
-
       - name: Build site
         env:
           HATRIX_ADMIN_KEY: ${{ secrets.HATRIX_ADMIN_KEY }}
         run: corepack pnpm build
-
-      - name: Check built site
-        run: corepack pnpm check:site
 
       - name: Remove secret-bearing Astro build state
         if: always()

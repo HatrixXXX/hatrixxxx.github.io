@@ -6,7 +6,7 @@
 
 - 用户要求修改后，默认按范围最小的推荐方案直接执行，不要求逐项复核设计、计划或实现细节。
 - 只有以下情况需要停下确认：会改变用户可见需求或任务范围的选择；不可逆或破坏性操作；安全、隐私、凭据边界变化；生产或外部系统写入；统计指标的定义、数据源或解释口径存在多个合理方案。
-- 本文件和运维文档已规定的机械计数、基线同步和测试更新无需另行确认；检查默认交由 GitHub Actions 执行，失败后按下述流程修复。确认前先完成不依赖该决定的只读检查与本地准备。
+- 检查默认交由 GitHub Actions 执行，失败后按下述流程修复。确认前先完成不依赖该决定的只读检查与本地准备。
 - “提前说明”是进度通知，不表示等待批准。安装软件、操作外部系统或命中上一条确认边界时才暂停。
 - 用户可能同时开启多个 Codex 会话。开始修改前检查工作区和相关文件的最新状态；只改本会话范围，不覆盖、回退或整理其他会话的改动。发现并行修改时保留现状，调整自己的修改以兼容。
 - 默认在当前工作区工作，不因存在实施计划自动创建 worktree。只有用户明确要求隔离，或并行修改使原地工作不安全时才询问或创建。新 worktree 使用 Node 24 和 `corepack pnpm install --frozen-lockfile`，不得运行 `npm install`。
@@ -21,40 +21,21 @@
 - 本节关于验证时机和推送流程的规定优先于本文件其他“完成前验证”“实际检查”要求、运维文档和通用 Skill 的默认验证流程；不得因风险、页面渲染或动效恢复本地推送前门禁。
 - 仅在用户明确要求，或修复 GitHub Actions 失败确需最小化本地预览时，使用 `http://127.0.0.1:4321/`，不得使用自动顺延的其他端口。先以 HTTP 请求检查 4321：若是本项目的服务则直接复用；未运行时才启动 `corepack pnpm astro dev --background --host 127.0.0.1 --port 4321`，并以 4321 的 HTTP 响应确认。`corepack pnpm astro dev status` 仅作辅助；若它返回其他端口，不能把该端口作为预览地址。4321 被其他服务占用时先查明并报告，不自动改用其他端口。
 - 不重复启动同端口服务。用户可能继续查看时保持预览运行；仅用于本次 CI 失败修复验证且不再需要时，可停止本会话启动的进程，不停止其他会话进程。不自动安装浏览器，也不默认运行全量 E2E 或视觉回归。
-- 详细命令、CI 检查项、CI 陷阱和基线更新流程见 [docs/operations/testing.md](operations/testing.md)；其中的本地推送前验证要求以本节为准。
 
-## 项目级前端设计 Skills
+## 前端设计
 
-项目在 `.agents/skills/` 安装 `ui-ux-pro-max`、`frontend-design`、`impeccable` 和 `visual-asset-upgrade`，只供本仓库使用。不要为它们添加全局 Skill、全局自动调用规则或全局 MCP 配置；上游版本和更新方式见 `.agents/README.md` 与 `.agents/skills-sources.json`。
-
-| Skill | 使用时机 |
-| --- | --- |
-| `ui-ux-pro-max` | 查询设计规则、字体、配色、UX 与无障碍要求；框架查询使用 `astro`，局部问题只查相关 domain。 |
-| `frontend-design` | 新建或实质性重设计页面、组件时确定视觉方向并落实到现有 Astro 架构。 |
-| `impeccable` | 审查和打磨已有界面，按需使用 `critique`、`audit`、`layout`、`typeset`、`polish`、`animate`。 |
-| `visual-asset-upgrade` | 用户指定页面或组件做视觉素材质感升级时，完成原创位图规划、生成、处理和接入；验证遵循上文“修改、推送与 GitHub Actions”。 |
-
-- 完整页面设计通常依次使用 `ui-ux-pro-max`、`frontend-design` 和 `impeccable`；小改动只用必要工具，不叠加多套方案或批准门。
 - 视觉实现以用户提供的参考、[DESIGN.md](../DESIGN.md)、现有页面和代码为准。现有文档已经说明产品、受众和主题时，不要求用户重复确认。
-- `visual-asset-upgrade` 只在新图片能明显改善材质或体积时触发；纯内容或不需要新图的小型样式调整不触发。每件素材的完整提示词保存在 `docs/design-references/<目标部位>/prompts.md`，不让用户逐张选图或下载。
 - 用户提供的参考只用于提取视觉规律，不复制他人源码、文案、品牌或个人资产。未经许可核实的参考图不作为运行时素材。
 - 实现动画或动效时，尽量参考 [Anime.js](https://animejs.com/) 的能力与示例，制作炫酷且流畅的动画；按需使用动画库，不为简单效果增加不必要的依赖。
 - 动效必须反馈真实状态，可中断，并在减少动态效果时直接呈现结果。涉及动效的桌面、手机、键盘、触控和 `prefers-reduced-motion` 检查遵循上文“修改、推送与 GitHub Actions”；不为普通反馈引入全站 3D 依赖或自动发声。
-- UI UX Pro Max 从项目根目录运行 `python .agents/skills/ui-ux-pro-max/scripts/search.py`。Windows 下调用 `.agents/skills/impeccable/scripts/impeccable.cmd`，并把 `IMPECCABLE_HOME` 设为项目内 `.impeccable`；运行时文件和引擎二进制不提交。
-
-一句常用的prompt：用 visual-asset-upgradeup 提升质感，要求素材符合我网站的整体风格、配色方案、视觉元素和设计、背景和世界观设定；要科幻工业机械风格。
 
 ## 常用命令
 
 ```powershell
 corepack pnpm install --frozen-lockfile
-corepack pnpm test:run
 corepack pnpm check
-corepack pnpm check:images
 corepack pnpm build
 corepack pnpm check:protected
-corepack pnpm check:site
-corepack pnpm test:e2e
 ```
 
 ## 目录与内容边界
@@ -97,12 +78,12 @@ corepack pnpm test:e2e
 ## 图片、构建与安全
 
 - 所有博客、随笔和秘境文章的封面与正文图片都必须先上传到公开图床 `HatrixXXX/Hatrix-s-Blog-Image`，再引用已批准的固定提交 URL。文章禁止直接引用 `public/assets/`、内容目录内的相对路径或其他项目本地路径。替换已有本地图片时，同样先上传再改引用。公开图片不受管理员 key 保护。统一默认封面由 `src/config/article-images.ts` 的 `DEFAULT_ARTICLE_COVER` 提供，不保留本地副本。
-- Hatrix 图床 URL 必须固定到不可变 commit。新 ref 经批准后加到 `src/lib/safe-url.ts` 的 `APPROVED_IMAGE_REFS`。Astro 从同一清单生成 jsDelivr 与 GitHub Raw 的同仓库、同 commit、精确 `/img/**` 规则。图片检查读取当前内容，不维护生产图片总数。文章列表题图走 Astro/Sharp，正文远程图片保留 CDN 地址并使用 lazy/async 属性。
-- `check:images` 检查博客、随笔、秘境的封面与正文远程图片，以及统一默认封面；`check:protected` 检查 `dist/` 受保护文本和本地相对图片原资源泄漏。失败时修复根因，不放宽检查、替换期望密文或直接更新密文基线。
+- Hatrix 图床 URL 必须固定到不可变 commit。新 ref 经批准后加到 `src/lib/safe-url.ts` 的 `APPROVED_IMAGE_REFS`。Astro 从同一清单生成 jsDelivr 与 GitHub Raw 的同仓库、同 commit、精确 `/img/**` 规则。文章列表题图走 Astro/Sharp，正文远程图片保留 CDN 地址并使用 lazy/async 属性。
+- `check:protected` 检查 `dist/` 受保护文本和本地相对图片原资源泄漏。失败时修复根因，不放宽检查、替换期望密文或直接更新密文基线。
 - 生产构建生成的 `.astro/` 可能包含私有正文、渲染 HTML 和源路径，不得缓存、上传或提交；生产 workflow 在上传产物前删除它。
-- 生产 CSP 与 Referrer Policy 的唯一来源是 `src/config/security.ts`。`hash-wasm` 的 Argon2 只允许 `'wasm-unsafe-eval'`，不得换成通用 `'unsafe-eval'`。新增第三方脚本、框架、远程图片或媒体来源时同步更新策略、构建测试和生产预览取证，不放宽 `default-src`。
+- 生产 CSP 与 Referrer Policy 的唯一来源是 `src/config/security.ts`。`hash-wasm` 的 Argon2 只允许 `'wasm-unsafe-eval'`，不得换成通用 `'unsafe-eval'`。新增第三方脚本、框架、远程图片或媒体来源时同步更新策略和生产预览取证，不放宽 `default-src`。
 - `remark-content-security.ts` 拒绝可执行原始 HTML、危险 URL、任意 `srcset` 和未固定远程图片；原始 `style` 只允许单条 `zoom: <正整数>%`。不得用 sanitizer 静默改写正文。
-- Pages workflow 的 Action 固定到完整 commit SHA，checkout 不保留凭据，手动发布只能来自 `master`。升级 Action 时同步更新版本注释和配置测试。
+- Pages workflow 的 Action 固定到完整 commit SHA，checkout 不保留凭据，手动发布只能来自 `master`。升级 Action 时同步更新版本注释。
 - Sakana 的许可和素材来源固定在 `public/third-party-notices.txt`，构建后复制到 `dist/third-party-notices.txt`。内置千束与泷奈插画只用于非商业网页；站点用途或依赖版本变化时重新核对授权。
 - `hatrix.site` 的权威 DNS 和代理位于 Cloudflare，源站为 GitHub Pages。修改 NS、DNSSEC、HSTS、代理状态或响应头前阅读 `docs/operations/cloudflare.md`；仓库修改不代表已授权修改生产配置。
 - 3D 代码只随 `/playground/` 加载；其他 3D 功能使用独立客户端岛并延迟加载，不把 3D 依赖放进公共布局。
@@ -118,8 +99,6 @@ corepack pnpm test:e2e
 ## 按需文档
 
 - 当前视觉、素材和组件状态：[DESIGN.md](../DESIGN.md)
-- 测试、构建、CI 与基线更新：[docs/operations/testing.md](operations/testing.md)
 - Cloudflare 和 Twikoo 运维：[docs/operations/cloudflare.md](operations/cloudflare.md)、[docs/operations/twikoo.md](operations/twikoo.md)
-- 历史设计和实施记录索引：[docs/superpowers/README.md](superpowers/README.md)
 
-只读取当前任务涉及的文档。旧设计和计划是历史证据，不覆盖当前代码、测试、用户要求和本文硬约束。
+只读取当前任务涉及的文档。
