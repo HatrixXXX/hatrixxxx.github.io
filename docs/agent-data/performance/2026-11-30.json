@@ -1,0 +1,778 @@
+{
+  "date": "2026-11-30",
+  "scope": "Historical measurement snapshot of the 2026-11-30 website performance optimization",
+  "measurement": {
+    "browser": "Installed Chrome via Playwright",
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900
+      },
+      {
+        "width": 390,
+        "height": 844
+      }
+    ],
+    "comparison": "Astro development server, same route order, new context per viewport. Resource totals include development dependencies; document bytes excluded. Timing samples are not production before/after benchmarks.",
+    "navigation": "Production preview. Two passes per context; constrained mode: 3 Mbps down, 1 Mbps up, 100 ms latency, 4x CPU slowdown. Timings include preserved shutter animations and Playwright waiting."
+  },
+  "comparison": [
+    {
+      "route": "/",
+      "width": 1440,
+      "before": {
+        "readyMs": 2069,
+        "resourceTransferBytes": 6649870,
+        "assetTransferBytes": 2602499,
+        "resourceCount": 154,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 999,
+        "resourceTransferBytes": 5809233,
+        "assetTransferBytes": 1951949,
+        "resourceCount": 152,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/blogs/",
+      "width": 1440,
+      "before": {
+        "readyMs": 5169,
+        "resourceTransferBytes": 858251,
+        "assetTransferBytes": 682039,
+        "resourceCount": 94,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 3675,
+        "resourceTransferBytes": 857951,
+        "assetTransferBytes": 681739,
+        "resourceCount": 92,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/creation/",
+      "width": 1440,
+      "before": {
+        "readyMs": 1575,
+        "resourceTransferBytes": 76503972,
+        "assetTransferBytes": 76431864,
+        "resourceCount": 250,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 1412,
+        "resourceTransferBytes": 928955,
+        "assetTransferBytes": 852706,
+        "resourceCount": 162,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/friends/",
+      "width": 1440,
+      "before": {
+        "readyMs": 1430,
+        "resourceTransferBytes": 3258527,
+        "assetTransferBytes": 3218209,
+        "resourceCount": 87,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 1439,
+        "resourceTransferBytes": 420046,
+        "assetTransferBytes": 379728,
+        "resourceCount": 85,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/guestbook/",
+      "width": 1440,
+      "before": {
+        "readyMs": 2438,
+        "resourceTransferBytes": 1356862,
+        "assetTransferBytes": 1219860,
+        "resourceCount": 85,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 2422,
+        "resourceTransferBytes": 367416,
+        "assetTransferBytes": 230390,
+        "resourceCount": 83,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/toolbox/",
+      "width": 1440,
+      "before": {
+        "readyMs": 1791,
+        "resourceTransferBytes": 11473780,
+        "assetTransferBytes": 4762963,
+        "resourceCount": 144,
+        "longTaskCount": 2,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 1631,
+        "resourceTransferBytes": 8829958,
+        "assetTransferBytes": 2115735,
+        "resourceCount": 142,
+        "longTaskCount": 2,
+        "errors": []
+      }
+    },
+    {
+      "route": "/about/",
+      "width": 1440,
+      "before": {
+        "readyMs": 1496,
+        "resourceTransferBytes": 1006815,
+        "assetTransferBytes": 948807,
+        "resourceCount": 121,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 1449,
+        "resourceTransferBytes": 1006215,
+        "assetTransferBytes": 948207,
+        "resourceCount": 118,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/favorites/",
+      "width": 1440,
+      "before": {
+        "readyMs": 1522,
+        "resourceTransferBytes": 523998,
+        "assetTransferBytes": 420144,
+        "resourceCount": 89,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 1501,
+        "resourceTransferBytes": 523398,
+        "assetTransferBytes": 419544,
+        "resourceCount": 86,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/sanctuary/",
+      "width": 1440,
+      "before": {
+        "readyMs": 1454,
+        "resourceTransferBytes": 909220,
+        "assetTransferBytes": 124236,
+        "resourceCount": 102,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 1448,
+        "resourceTransferBytes": 908920,
+        "assetTransferBytes": 123936,
+        "resourceCount": 100,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/playground/",
+      "width": 1440,
+      "before": {
+        "readyMs": 2718,
+        "resourceTransferBytes": 16932,
+        "assetTransferBytes": 2100,
+        "resourceCount": 79,
+        "longTaskCount": 2,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 2165,
+        "resourceTransferBytes": 4141417,
+        "assetTransferBytes": 1800,
+        "resourceCount": 80,
+        "longTaskCount": 2,
+        "errors": []
+      }
+    },
+    {
+      "route": "/",
+      "width": 390,
+      "before": {
+        "readyMs": 987,
+        "resourceTransferBytes": 6649870,
+        "assetTransferBytes": 2602499,
+        "resourceCount": 154,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 981,
+        "resourceTransferBytes": 5809233,
+        "assetTransferBytes": 1951949,
+        "resourceCount": 152,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/blogs/",
+      "width": 390,
+      "before": {
+        "readyMs": 3002,
+        "resourceTransferBytes": 839421,
+        "assetTransferBytes": 708595,
+        "resourceCount": 93,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 3626,
+        "resourceTransferBytes": 839121,
+        "assetTransferBytes": 708295,
+        "resourceCount": 91,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/creation/",
+      "width": 390,
+      "before": {
+        "readyMs": 1495,
+        "resourceTransferBytes": 76503972,
+        "assetTransferBytes": 76431864,
+        "resourceCount": 250,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 1409,
+        "resourceTransferBytes": 928955,
+        "assetTransferBytes": 852706,
+        "resourceCount": 162,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/friends/",
+      "width": 390,
+      "before": {
+        "readyMs": 1416,
+        "resourceTransferBytes": 3258527,
+        "assetTransferBytes": 3218209,
+        "resourceCount": 87,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 1412,
+        "resourceTransferBytes": 420046,
+        "assetTransferBytes": 379728,
+        "resourceCount": 85,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/guestbook/",
+      "width": 390,
+      "before": {
+        "readyMs": 2940,
+        "resourceTransferBytes": 1356862,
+        "assetTransferBytes": 1219860,
+        "resourceCount": 85,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 2434,
+        "resourceTransferBytes": 367416,
+        "assetTransferBytes": 230390,
+        "resourceCount": 83,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/toolbox/",
+      "width": 390,
+      "before": {
+        "readyMs": 1419,
+        "resourceTransferBytes": 11694956,
+        "assetTransferBytes": 4984139,
+        "resourceCount": 143,
+        "longTaskCount": 1,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 1474,
+        "resourceTransferBytes": 9051126,
+        "assetTransferBytes": 2336903,
+        "resourceCount": 141,
+        "longTaskCount": 1,
+        "errors": []
+      }
+    },
+    {
+      "route": "/about/",
+      "width": 390,
+      "before": {
+        "readyMs": 1427,
+        "resourceTransferBytes": 1813605,
+        "assetTransferBytes": 1755597,
+        "resourceCount": 120,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 1445,
+        "resourceTransferBytes": 1813305,
+        "assetTransferBytes": 1755297,
+        "resourceCount": 118,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/favorites/",
+      "width": 390,
+      "before": {
+        "readyMs": 1480,
+        "resourceTransferBytes": 494268,
+        "assetTransferBytes": 390414,
+        "resourceCount": 89,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 1527,
+        "resourceTransferBytes": 493668,
+        "assetTransferBytes": 389814,
+        "resourceCount": 86,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/sanctuary/",
+      "width": 390,
+      "before": {
+        "readyMs": 1436,
+        "resourceTransferBytes": 909220,
+        "assetTransferBytes": 124236,
+        "resourceCount": 102,
+        "longTaskCount": 0,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 1453,
+        "resourceTransferBytes": 908620,
+        "assetTransferBytes": 123636,
+        "resourceCount": 99,
+        "longTaskCount": 0,
+        "errors": []
+      }
+    },
+    {
+      "route": "/playground/",
+      "width": 390,
+      "before": {
+        "readyMs": 2000,
+        "resourceTransferBytes": 17532,
+        "assetTransferBytes": 2700,
+        "resourceCount": 81,
+        "longTaskCount": 2,
+        "errors": []
+      },
+      "after": {
+        "readyMs": 1471,
+        "resourceTransferBytes": 4141417,
+        "assetTransferBytes": 1800,
+        "resourceCount": 80,
+        "longTaskCount": 2,
+        "errors": []
+      }
+    }
+  ],
+  "navigation": [
+    {
+      "constrained": false,
+      "pass": 0,
+      "route": "/blogs/",
+      "ms": 1426
+    },
+    {
+      "constrained": false,
+      "pass": 0,
+      "route": "/creation/",
+      "ms": 1370
+    },
+    {
+      "constrained": false,
+      "pass": 0,
+      "route": "/snippets/",
+      "ms": 1373
+    },
+    {
+      "constrained": false,
+      "pass": 0,
+      "route": "/favorites/",
+      "ms": 1424
+    },
+    {
+      "constrained": false,
+      "pass": 0,
+      "route": "/toolbox/",
+      "ms": 1593
+    },
+    {
+      "constrained": false,
+      "pass": 0,
+      "route": "/sanctuary/",
+      "ms": 1356
+    },
+    {
+      "constrained": false,
+      "pass": 0,
+      "route": "/digest/",
+      "ms": 1331
+    },
+    {
+      "constrained": false,
+      "pass": 0,
+      "route": "/friends/",
+      "ms": 1345
+    },
+    {
+      "constrained": false,
+      "pass": 0,
+      "route": "/guestbook/",
+      "ms": 1343
+    },
+    {
+      "constrained": false,
+      "pass": 0,
+      "route": "/playground/",
+      "ms": 2532
+    },
+    {
+      "constrained": false,
+      "pass": 0,
+      "route": "/about/",
+      "ms": 1335
+    },
+    {
+      "constrained": false,
+      "pass": 1,
+      "route": "/blogs/",
+      "ms": 1339
+    },
+    {
+      "constrained": false,
+      "pass": 1,
+      "route": "/creation/",
+      "ms": 1347
+    },
+    {
+      "constrained": false,
+      "pass": 1,
+      "route": "/snippets/",
+      "ms": 1377
+    },
+    {
+      "constrained": false,
+      "pass": 1,
+      "route": "/favorites/",
+      "ms": 1375
+    },
+    {
+      "constrained": false,
+      "pass": 1,
+      "route": "/toolbox/",
+      "ms": 1439
+    },
+    {
+      "constrained": false,
+      "pass": 1,
+      "route": "/sanctuary/",
+      "ms": 1372
+    },
+    {
+      "constrained": false,
+      "pass": 1,
+      "route": "/digest/",
+      "ms": 1356
+    },
+    {
+      "constrained": false,
+      "pass": 1,
+      "route": "/friends/",
+      "ms": 1343
+    },
+    {
+      "constrained": false,
+      "pass": 1,
+      "route": "/guestbook/",
+      "ms": 1336
+    },
+    {
+      "constrained": false,
+      "pass": 1,
+      "route": "/playground/",
+      "ms": 1842
+    },
+    {
+      "constrained": false,
+      "pass": 1,
+      "route": "/about/",
+      "ms": 1344
+    },
+    {
+      "constrained": false,
+      "errors": []
+    },
+    {
+      "constrained": true,
+      "pass": 0,
+      "route": "/blogs/",
+      "ms": 3109
+    },
+    {
+      "constrained": true,
+      "pass": 0,
+      "route": "/creation/",
+      "ms": 3460
+    },
+    {
+      "constrained": true,
+      "pass": 0,
+      "route": "/snippets/",
+      "ms": 1919
+    },
+    {
+      "constrained": true,
+      "pass": 0,
+      "route": "/favorites/",
+      "ms": 2708
+    },
+    {
+      "constrained": true,
+      "pass": 0,
+      "route": "/toolbox/",
+      "ms": 5011
+    },
+    {
+      "constrained": true,
+      "pass": 0,
+      "route": "/sanctuary/",
+      "ms": 1459
+    },
+    {
+      "constrained": true,
+      "pass": 0,
+      "route": "/digest/",
+      "ms": 1372
+    },
+    {
+      "constrained": true,
+      "pass": 0,
+      "route": "/friends/",
+      "ms": 2372
+    },
+    {
+      "constrained": true,
+      "pass": 0,
+      "route": "/guestbook/",
+      "ms": 1900
+    },
+    {
+      "constrained": true,
+      "pass": 0,
+      "route": "/playground/",
+      "ms": 3031
+    },
+    {
+      "constrained": true,
+      "pass": 0,
+      "route": "/about/",
+      "ms": 1941
+    },
+    {
+      "constrained": true,
+      "pass": 1,
+      "route": "/blogs/",
+      "ms": 1488
+    },
+    {
+      "constrained": true,
+      "pass": 1,
+      "route": "/creation/",
+      "ms": 1533
+    },
+    {
+      "constrained": true,
+      "pass": 1,
+      "route": "/snippets/",
+      "ms": 1374
+    },
+    {
+      "constrained": true,
+      "pass": 1,
+      "route": "/favorites/",
+      "ms": 1467
+    },
+    {
+      "constrained": true,
+      "pass": 1,
+      "route": "/toolbox/",
+      "ms": 2622
+    },
+    {
+      "constrained": true,
+      "pass": 1,
+      "route": "/sanctuary/",
+      "ms": 1396
+    },
+    {
+      "constrained": true,
+      "pass": 1,
+      "route": "/digest/",
+      "ms": 1419
+    },
+    {
+      "constrained": true,
+      "pass": 1,
+      "route": "/friends/",
+      "ms": 1390
+    },
+    {
+      "constrained": true,
+      "pass": 1,
+      "route": "/guestbook/",
+      "ms": 1440
+    },
+    {
+      "constrained": true,
+      "pass": 1,
+      "route": "/playground/",
+      "ms": 2382
+    },
+    {
+      "constrained": true,
+      "pass": 1,
+      "route": "/about/",
+      "ms": 1923
+    },
+    {
+      "constrained": true,
+      "errors": []
+    }
+  ],
+  "assets": {
+    "static": {
+      "files": 54,
+      "beforeBytes": 13601191,
+      "afterBytes": 1581100
+    },
+    "animation": {
+      "beforeBytes": 22730548,
+      "videoBytes": 10724699,
+      "posterBytes": 147054,
+      "frames": [
+        150,
+        167
+      ],
+      "durationsSeconds": [
+        10.5,
+        11.69
+      ],
+      "frameRate": "100/7",
+      "originalsPreserved": true
+    }
+  },
+  "verification": {
+    "unit": {
+      "files": 41,
+      "passed": 484
+    },
+    "astroCheck": {
+      "files": 245,
+      "errors": 0,
+      "warnings": 0
+    },
+    "remoteImages": {
+      "checked": 242,
+      "failed": 0
+    },
+    "build": {
+      "pages": 100
+    },
+    "protectedOutput": "passed",
+    "siteLinks": {
+      "checked": 4103,
+      "passed": true
+    },
+    "browserGroups": [
+      "home-loading",
+      "page-readiness including stalled application modules",
+      "transition-shutter",
+      "project-archive",
+      "project-loading including video playback and pause",
+      "lab-scene",
+      "toolbox-cube",
+      "software-page",
+      "toolbox loading and resize races",
+      "search",
+      "music player",
+      "runtime-loading",
+      "production article with stalled statistics script"
+    ],
+    "visualComparison": {
+      "routes": [
+        "/",
+        "/creation/",
+        "/friends/",
+        "/guestbook/",
+        "/toolbox/"
+      ],
+      "widths": [
+        1440,
+        390
+      ],
+      "finding": "Side-by-side browser screenshots inspected; no obvious layout or primary artwork changes. Clock and animated phases differ."
+    }
+  },
+  "preserved": [
+    "Page layouts and chosen artwork",
+    "Character rig and complete-character reveal",
+    "460ms shutter close/open animation",
+    "Protected-content encryption and URL restrictions",
+    "Gallery motion frames and timing",
+    "Music playback across navigation"
+  ],
+  "measurementContext": "Measurements and verification results were captured locally before submission. This snapshot does not describe current GitHub or production deployment status."
+}

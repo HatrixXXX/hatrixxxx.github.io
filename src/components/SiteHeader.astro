@@ -23,6 +23,7 @@ const isCurrent = (href: string) => Astro.url.pathname === href;
           <li data-nav-item={item.label}>
             <a
               href={item.href}
+              data-astro-prefetch="hover"
               aria-current={isCurrent(item.href) ? 'page' : undefined}
             >
               <span class="nav-icon" aria-hidden="true"><HomeIcon name={item.icon} /></span>
@@ -73,6 +74,7 @@ const isCurrent = (href: string) => Astro.url.pathname === href;
         <li>
           <a
             href={item.href}
+            data-astro-prefetch="tap"
             aria-current={isCurrent(item.href) ? 'page' : undefined}
           >
             <span class="nav-icon" aria-hidden="true"><HomeIcon name={item.icon} /></span>

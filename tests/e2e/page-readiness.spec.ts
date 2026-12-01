@@ -2,129 +2,110 @@ import { expect, test } from '@playwright/test';
 
 test.use(process.env.PLAYWRIGHT_USE_SYSTEM_CHROME ? { channel: 'chrome' } : {});
 
-test('a reloaded inner page keeps the splash until its background is ready', async ({ page }) => {
-  let requestCount = 0;
-  let releaseReload!: () => void;
-  let reloadRequested!: () => void;
-  const gate = new Promise<void>((resolve) => { releaseReload = resolve; });
-  const requested = new Promise<void>((resolve) => { reloadRequested = resolve; });
-  await page.route('**/assets/backgrounds/background.webp', async (route) => {
-    requestCount += 1;
-    if (requestCount === 1) {
-      await route.continue();
-      return;
-    }
-    reloadRequested();
+test('guestbook reveals its frame without waiting for the comments service', async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/twikoo.min.js', async (route) => {
+    await gate;
+    await route.abort();
+  });
+  try {
+    await page.goto('/guestbook/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#page-loader')).toBeHidden({ timeout: 8_000 });
+    await expect(page.locator('[data-twikoo-comments]')).toHaveAttribute('data-twikoo-state', 'loading');
+    await expect(page.locator('[data-twikoo-status]')).toBeVisible();
+  } finally { release(); }
+});
+
+for (const clipped of [true, false]) {
+  test(`${clipped ? 'ignores clipped' : 'waits for visible'} first-screen images`, async ({ page }) => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    await page.route('**/readiness-probe.png', async (route) => {
+      await gate;
+      await route.abort();
+    });
+    await page.addInitScript((isClipped) => {
+      document.addEventListener('DOMContentLoaded', () => {
+        const frame = document.createElement('div');
+        frame.style.cssText = 'position:fixed;left:30px;top:100px;width:40px;height:40px;overflow:hidden';
+        const image = new Image();
+        image.id = 'readiness-probe';
+        image.src = '/readiness-probe.png';
+        image.style.cssText = `position:absolute;left:${isClipped ? 100 : 0}px;top:0;width:30px;height:30px`;
+        frame.append(image);
+        document.body.append(frame);
+      }, { once: true });
+    }, clipped);
+    try {
+      await page.goto('/about/', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('#readiness-probe')).toBeAttached();
+      if (clipped) {
+        await expect(page.locator('#page-loader')).toBeHidden({ timeout: 8_000 });
+      } else {
+        await page.waitForTimeout(1_000);
+        await expect(page.locator('#page-loader')).toBeVisible();
+        release();
+        await expect(page.locator('#page-loader')).toBeHidden();
+      }
+    } finally { release(); }
+  });
+}
+
+test('keeps the guestbook covered until its CSS frame is decoded', async ({ page }) => {
+  let release!: () => void;
+  let requested = false;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route((url) => /\/assets\/guestbook\/terminal-frame(?:-display-v\d+)?\./.test(url.pathname), async (route) => {
+    requested = true;
     await gate;
     await route.continue();
   });
-
-  await page.goto('/sanctuary/');
-  await expect(page.locator('#page-loader')).toBeHidden();
-
-  const reload = page.reload({ waitUntil: 'domcontentloaded' });
   try {
-    await requested;
-    const loader = page.locator('#page-loader');
-    await expect(loader).toBeVisible();
-    await expect(loader.locator('.pl-ring-wrap')).toHaveCount(1);
-    await expect(loader).not.toHaveClass(/pl-done/);
-  } finally {
-    releaseReload();
-  }
-  await reload;
-  await expect(page.locator('#page-loader')).toBeHidden();
+    await page.goto('/guestbook/', { waitUntil: 'domcontentloaded' });
+    await expect.poll(() => requested).toBe(true);
+    await page.waitForTimeout(1_000);
+    await expect(page.locator('#page-loader')).toBeVisible();
+    release();
+    await expect(page.locator('#page-loader')).toBeHidden();
+  } finally { release(); }
 });
 
-test('client navigation presents the showcase without loading a box lid', async ({ page }) => {
-  const lidRequests: string[] = [];
-  page.on('request', (request) => {
-    if (/project-(atlas-cover|display-case-lid)/.test(request.url())) lidRequests.push(request.url());
+test('a stalled home image fails without exposing an incomplete character', async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/assets/home/character-parts/foot_L.webp', async (route) => {
+    await gate;
+    await route.continue();
   });
-  await page.goto('/sanctuary/');
-  await expect(page.locator('#page-loader')).toBeHidden();
-  await page.locator('a[href="/creation/"]').first().click();
-  await expect(page).toHaveURL('/creation/');
-  await expect(page.locator('#page-loader')).toBeHidden();
-  await expect(page.locator('[data-project-badge="0"]')).toBeVisible();
-  await expect(page.locator('[data-project-detail="0"]')).toBeHidden();
-  await page.locator('[data-project-badge="0"]').click();
-  await expect(page.locator('[data-project-detail="0"]')).toBeVisible();
-  expect(lidRequests).toEqual([]);
-});
-
-test('client navigation waits for the blog card frame to decode', async ({ page }) => {
-  await page.goto('/sanctuary/');
-  await expect(page.locator('#page-loader')).toBeHidden();
-  await page.evaluate(() => {
-    const nativeDecode = HTMLImageElement.prototype.decode;
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => { release = resolve; });
-    (window as unknown as { releaseFrameDecode: () => void }).releaseFrameDecode = release;
-    HTMLImageElement.prototype.decode = async function () {
-      if (this.src.includes('/assets/blog-cards/desktop-frame.webp')) {
-        await gate;
-      }
-      return nativeDecode.call(this);
-    };
-  });
-
+  await page.clock.install();
   try {
-    await page.locator('a[href="/blogs/"]').first().click();
-    await expect(page).toHaveURL('/blogs/');
-    await page.waitForTimeout(700);
-    await expect(page.locator('#page-loader')).toHaveClass(/pl-visible.*pl-closed/);
-    await expect(page.locator('#page-loader')).not.toHaveClass(/pl-done/);
-  } finally {
-    await page.evaluate(() => (window as unknown as { releaseFrameDecode: () => void }).releaseFrameDecode());
-  }
-
-  await expect(page.locator('#page-loader')).toBeHidden();
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('[data-char-rig]')).toHaveAttribute('data-character-state', 'loading');
+    await page.clock.runFor(31_000);
+    await expect(page.locator('[data-char-rig]')).toHaveAttribute('data-character-state', 'error');
+    await expect(page.locator('#page-loader')).toBeHidden();
+    expect(await page.locator('.char-canvas').evaluate((element) => getComputedStyle(element).visibility)).toBe('hidden');
+  } finally { release(); await page.clock.resume(); }
 });
 
-test('client navigation reveals the page when artwork decode never settles', async ({ page }) => {
-  await page.goto('/sanctuary/');
-  await expect(page.locator('#page-loader')).toBeHidden();
-  await page.evaluate(() => {
-    const nativeDecode = HTMLImageElement.prototype.decode;
-    HTMLImageElement.prototype.decode = function () {
-      if (this.src.includes('/assets/blog-cards/desktop-frame.webp')) {
-        return new Promise<void>(() => {});
-      }
-      return nativeDecode.call(this);
-    };
+test('the initial home fallback works even when application modules never load', async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/*', async (route) => {
+    if (route.request().resourceType() === 'script') {
+      await gate;
+      await route.abort();
+    } else await route.continue();
   });
-
-  await page.locator('a[href="/blogs/"]').first().click();
-  await expect(page).toHaveURL('/blogs/');
-  await expect(page.locator('[data-post-card]').first()).toBeAttached();
-  const loader = page.locator('#page-loader');
-  await expect(loader).toHaveClass(/pl-visible.*pl-closed/);
-  await page.waitForTimeout(16_000);
-  await expect(loader).toBeHidden();
-});
-
-test('client navigation holds the guestbook shutter until comments finish mounting', async ({ page }) => {
-  await page.goto('/sanctuary/');
-  await expect(page.locator('#page-loader')).toBeHidden();
-  await page.evaluate(() => {
-    const holder = window as unknown as { twikoo: { init: () => Promise<void> }; releaseComments: () => void };
-    holder.twikoo = {
-      init: () => new Promise<void>((resolve) => { holder.releaseComments = resolve; })
-    };
-  });
-
+  await page.clock.install();
   try {
-    await page.locator('a[href="/guestbook/"]').first().click();
-    await expect(page).toHaveURL('/guestbook/');
-    await expect(page.locator('[data-twikoo-comments]')).toHaveAttribute('data-twikoo-state', 'loading');
-    await page.waitForTimeout(700);
-    await expect(page.locator('#page-loader')).toHaveClass(/pl-visible.*pl-closed/);
-    await expect(page.locator('#page-loader')).not.toHaveClass(/pl-done/);
-  } finally {
-    await page.evaluate(() => (window as unknown as { releaseComments: () => void }).releaseComments());
-  }
-
-  await expect(page.locator('[data-twikoo-comments]')).toHaveAttribute('data-twikoo-state', 'ready');
-  await expect(page.locator('#page-loader')).toBeHidden();
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(page.locator('[data-char-rig]')).toBeAttached();
+    await expect(page.locator('#page-loader')).toBeVisible();
+    await page.clock.runFor(31_000);
+    await expect(page.locator('html')).toHaveAttribute('data-initial-page-loader', 'expired');
+    await expect(page.locator('#page-loader')).toBeHidden();
+    expect(await page.locator('.char-canvas').evaluate((element) => getComputedStyle(element).visibility)).toBe('hidden');
+  } finally { release(); await page.clock.resume(); }
 });

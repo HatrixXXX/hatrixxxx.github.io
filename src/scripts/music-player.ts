@@ -130,7 +130,7 @@ export function initializeMusicPlayer(
   const indices = tracks.map((_, trackIndex) => trackIndex);
   let order = shuffleQuoteOrder(indices.filter((trackIndex) => trackIndex !== index));
   audio = new Audio();
-  audio.preload = 'metadata';
+  audio.preload = 'none';
   audio.volume = PLAYER_VOLUME;
   const playerAudio = audio;
   let clickTimer: ReturnType<typeof setTimeout> | undefined;
@@ -138,6 +138,7 @@ export function initializeMusicPlayer(
   let completeSwap: (() => void) | undefined;
   let pauseFade: ReturnType<typeof animate> | undefined;
   let swapInProgress = false;
+  let trackLoaded = false;
 
   const clearPauseFade = (): void => {
     pauseFade?.cancel();
@@ -182,20 +183,24 @@ export function initializeMusicPlayer(
   const play = (): void => {
     cancelPauseFade();
     playerAudio.preload = 'auto';
+    if (!trackLoaded) load(index);
     void playerAudio.play().catch(() => {
       setPlaying(false);
       if (trackLabel) trackLabel.textContent = '播放失败，请重试';
     });
   };
-  const load = (nextIndex: number): void => {
+  const load = (nextIndex: number, prepareOnly = false): void => {
     index = nextIndex;
     const track = tracks[index]!;
-    clearPauseFade();
-    playerAudio.pause();
-    playerAudio.src = track.src;
-    playerAudio.load();
-    playerAudio.currentTime = 0;
-    playerAudio.volume = PLAYER_VOLUME;
+    if (!prepareOnly) {
+      clearPauseFade();
+      playerAudio.pause();
+      playerAudio.src = track.src;
+      playerAudio.load();
+      playerAudio.currentTime = 0;
+      playerAudio.volume = PLAYER_VOLUME;
+      trackLoaded = true;
+    }
     player.dataset.recordVariant = String(index % 3);
     if (trackLabel) trackLabel.textContent = `${track.title}-${track.artist}`;
     saveTrackIndex(index);
@@ -336,7 +341,7 @@ export function initializeMusicPlayer(
   });
 
   setPlaying(false);
-  load(index);
+  load(index, true);
   return playerAudio;
 }
 

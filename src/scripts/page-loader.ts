@@ -1,4 +1,4 @@
-import { waitForImages } from '@/lib/image-readiness';
+import { waitForImages, waitForImageSource } from '@/lib/image-readiness';
 import { animate, createTimeline, cubicBezier, waapi } from 'animejs';
 
 /**
@@ -33,13 +33,14 @@ import { animate, createTimeline, cubicBezier, waapi } from 'animejs';
  * --------
  * - 切换标签页只让帷幕闭合动画立即到位，保留导航与资源等待。
  * - 仅从 bfcache 恢复旧文档时清理遗留 pending；重新可见不代表导航中断。
- * - The 8s deadline covers the player layout only; background, character, and fonts
- *   wait for readiness or a real load error before the homepage is revealed.
+ * - The 8s deadline covers player layout only. Home artwork waits for readiness;
+ *   a 30s stalled request fails closed for the character instead of blocking forever.
  */
 
 const HOME_DEADLINE_MS = 8_000;
 const SHUTTER_CLOSE_FALLBACK_MS = 540;
 const PAGE_READINESS_FAILURE_MS = 15_000;
+const HOME_READINESS_FAILURE_MS = 30_000;
 
 /** 判断目标是否是应该显示加载页的同源 HTML 页面 */
 function isSameOriginPage(url: URL): boolean {
@@ -243,13 +244,17 @@ function waitForState(
   eventName: string,
   signal: AbortSignal,
 ): Promise<void> {
-  if (!element || terminal.includes(element.dataset[key] ?? '')) return Promise.resolve();
+  if (!element || signal.aborted || terminal.includes(element.dataset[key] ?? '')) return Promise.resolve();
   return new Promise((resolve) => {
     const finish = () => {
-      if (!terminal.includes(element.dataset[key] ?? '')) return;
+      if (!signal.aborted && !terminal.includes(element.dataset[key] ?? '')) return;
+      document.removeEventListener(eventName, finish);
+      signal.removeEventListener('abort', finish);
       resolve();
     };
-    document.addEventListener(eventName, finish, { signal });
+    document.addEventListener(eventName, finish);
+    signal.addEventListener('abort', finish, { once: true });
+    finish();
   });
 }
 
@@ -258,27 +263,52 @@ function waitForBackground(isHome: boolean): Promise<boolean> {
   const value = element?.style.getPropertyValue(isHome ? '--home-background-image' : '--page-bg-image') ?? '';
   const src = value.replace(/^url\(["']?/, '').replace(/["']?\)$/, '').trim();
   if (!src) return Promise.resolve(false);
-  const probe = new Image();
-  probe.src = src;
-  return probe.decode().then(() => true, () => false);
+  return waitForImageSource(new URL(src, location.href).href);
 }
 
 function isInFirstView(element: HTMLElement): boolean {
   const rect = element.getBoundingClientRect();
-  return rect.width > 0 && rect.height > 0
-    && rect.right > 0 && rect.bottom > 0
-    && rect.left < window.innerWidth && rect.top < window.innerHeight
-    && getComputedStyle(element).visibility === 'visible';
+  if (rect.width <= 0 || rect.height <= 0 || getComputedStyle(element).visibility !== 'visible') return false;
+  let left = Math.max(0, rect.left);
+  let top = Math.max(0, rect.top);
+  let right = Math.min(window.innerWidth, rect.right);
+  let bottom = Math.min(window.innerHeight, rect.bottom);
+  for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    const style = getComputedStyle(parent);
+    const clipsX = /hidden|clip|scroll|auto/.test(style.overflowX);
+    const clipsY = /hidden|clip|scroll|auto/.test(style.overflowY);
+    if (clipsX || clipsY) {
+      const bounds = parent.getBoundingClientRect();
+      if (clipsX) { left = Math.max(left, bounds.left); right = Math.min(right, bounds.right); }
+      if (clipsY) { top = Math.max(top, bounds.top); bottom = Math.min(bottom, bounds.bottom); }
+    }
+    if (right <= left || bottom <= top) return false;
+  }
+  return right > left && bottom > top;
 }
+
+// Only components with raster CSS artwork participate. Text nodes, navigation,
+// article paragraphs and the loader itself never need a computed-style sweep.
+const ARTWORK_SELECTORS = [
+  '.tile-texture', '.post-card', '.post-card-clamp',
+  '.favorites-machine', '.favorites-machine__frame', '.favorites-reel__item',
+  '.favorites-reel__paddle-plate', '.favorites-reel__paddle-screw',
+  '.favorites-readout', '.favorites-random',
+  '[data-unlock-form]', '[data-unlock-form] input', '[data-unlock-form] button',
+  '.guestbook-shell', '.post-comments-shell', '.entry-branch', '.empty-branch',
+  '.snippet-card', '.showcase-info-card', '.tool-deck__outline', '.sakana-character',
+].join(',');
 
 async function waitForPageArtwork(signal: AbortSignal): Promise<void> {
   if (signal.aborted) return;
-  const images = [...document.images].filter((image) => isInFirstView(image));
+  const images = [...document.images].filter((image) =>
+    !image.closest('[data-char-rig], [data-twikoo-comments]') && isInFirstView(image));
   const backgrounds = new Set<string>();
-  for (const element of [document.body, ...document.body.querySelectorAll('*')]) {
-    if (!(element instanceof HTMLElement) || !isInFirstView(element)) continue;
+  for (const element of document.querySelectorAll<HTMLElement>(ARTWORK_SELECTORS)) {
+    if (!isInFirstView(element)) continue;
     for (const pseudo of [null, '::before', '::after']) {
-      const value = getComputedStyle(element, pseudo).backgroundImage;
+      const style = getComputedStyle(element, pseudo);
+      const value = `${style.backgroundImage} ${style.borderImageSource} ${style.maskImage}`;
       for (const match of value.matchAll(/url\((?:"([^"]*)"|'([^']*)'|([^)]*))\)/g)) {
         const src = (match[1] ?? match[2] ?? match[3]).trim();
         if (src && !src.startsWith('data:')) backgrounds.add(new URL(src, location.href).href);
@@ -287,17 +317,13 @@ async function waitForPageArtwork(signal: AbortSignal): Promise<void> {
   }
   const artwork = Promise.all([
     waitForImages(images, undefined, signal),
-    ...[...backgrounds].map(async (src) => {
-      if (signal.aborted) return;
-      const probe = new Image();
-      probe.src = src;
-      try { await probe.decode(); } catch { /* A failed image cannot delay the reveal. */ }
-    }),
+    ...[...backgrounds].map(waitForImageSource),
   ]);
-  await Promise.race([
-    artwork,
-    new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true })),
-  ]);
+  let cancel!: () => void;
+  const canceled = new Promise<void>((resolve) => { cancel = resolve; });
+  signal.addEventListener('abort', cancel, { once: true });
+  try { await Promise.race([artwork, canceled]); }
+  finally { signal.removeEventListener('abort', cancel); }
 }
 
 function getRemainingHomeDeadline(): number {
@@ -314,10 +340,12 @@ function waitHomeDone(s: State): void {
   const controller = new AbortController();
   let settled = false;
   let guard = 0;
+  let failure = 0;
   const dispose = (resetOverlay = false) => {
     if (settled) return;
     settled = true;
     window.clearTimeout(guard);
+    window.clearTimeout(failure);
     controller.abort();
     s.progressMotion?.cancel();
     if (resetOverlay) {
@@ -342,6 +370,15 @@ function waitHomeDone(s: State): void {
     }, getRemainingHomeDeadline());
   });
   cancelHomeWait = dispose;
+  failure = window.setTimeout(() => {
+    if (settled) return;
+    // A stalled request is a failure, never permission to show a partial rig.
+    if (rig && rig.dataset.characterState !== 'ready') {
+      rig.dataset.characterState = 'error';
+      document.dispatchEvent(new CustomEvent('hatrix:character-state', { detail: { state: 'error' } }));
+    }
+    finish();
+  }, HOME_READINESS_FAILURE_MS);
 
   void Promise.all([
     waitForBackground(true),
@@ -393,10 +430,10 @@ function waitForPortalArtwork(): Promise<void> {
   return promise;
 }
 
-function waitForLabScene(): Promise<void> {
+function waitForLabScene(signal: AbortSignal): Promise<void> {
   if (location.pathname !== '/playground/') return Promise.resolve();
   const canvas = document.querySelector<HTMLCanvasElement>('#scene');
-  if (!canvas || canvas.dataset.ready === 'true') return Promise.resolve();
+  if (!canvas || canvas.dataset.ready === 'true' || signal.aborted) return Promise.resolve();
   return new Promise((resolve) => {
     const observer = new MutationObserver(() => {
       if (canvas.dataset.ready !== 'true') return;
@@ -405,9 +442,11 @@ function waitForLabScene(): Promise<void> {
     const finish = () => {
       observer.disconnect();
       window.clearTimeout(timeout);
+      signal.removeEventListener('abort', finish);
       resolve();
     };
     const timeout = window.setTimeout(finish, 8_000);
+    signal.addEventListener('abort', finish, { once: true });
     observer.observe(canvas, { attributes: true, attributeFilter: ['data-ready'] });
   });
 }
@@ -415,7 +454,7 @@ function waitForLabScene(): Promise<void> {
 function waitForToolboxCubes(signal: AbortSignal): Promise<void> {
   if (!document.body.classList.contains('software-page')) return Promise.resolve();
   const root = document.querySelector<HTMLElement>('[data-tool-cube]');
-  if (!root) return Promise.resolve();
+  if (!root || !isInFirstView(root) || signal.aborted) return Promise.resolve();
   const settled = () => root.dataset.cubeReady !== undefined
     || root.dataset.cubeError !== undefined
     || root.dataset.cubeUnavailable !== undefined;
@@ -433,24 +472,6 @@ function waitForToolboxCubes(signal: AbortSignal): Promise<void> {
       attributeFilter: ['data-cube-ready', 'data-cube-error', 'data-cube-unavailable']
     });
     if (settled() || signal.aborted) finish();
-  });
-}
-
-function waitForGuestbook(signal: AbortSignal): Promise<void> {
-  const section = document.querySelector<HTMLElement>('[data-twikoo-variant="guestbook"]');
-  if (!section) return Promise.resolve();
-  const isReady = () => ['ready', 'error', 'unconfigured'].includes(section.dataset.twikooState ?? '');
-  if (isReady()) return Promise.resolve();
-  return new Promise((resolve) => {
-    const observer = new MutationObserver(() => { if (isReady()) finish(); });
-    const finish = () => {
-      observer.disconnect();
-      signal.removeEventListener('abort', finish);
-      resolve();
-    };
-    signal.addEventListener('abort', finish, { once: true });
-    observer.observe(section, { attributes: true, attributeFilter: ['data-twikoo-state'] });
-    if (isReady() || signal.aborted) finish();
   });
 }
 
@@ -487,17 +508,25 @@ function waitPageBackgroundDone(s: State, background: Promise<boolean>, minimumM
   const portalArtwork = document.body.classList.contains('friends-page')
     ? waitForPortalArtwork()
     : Promise.resolve();
+  const gate = document.querySelector<HTMLElement>('[data-protected-gate]');
+  const gateWasLocked = gate && gate.dataset.protectedState !== 'ready';
+  const gateReady = waitForProtectedGate(controller.signal).then(async () => {
+    // Automatic unlocking inserts a different first screen. Wait for that artwork
+    // without serializing every ordinary page behind all scene dependencies.
+    if (gateWasLocked && gate.isConnected && gate.dataset.protectedState === 'ready') {
+      await waitForPageArtwork(controller.signal);
+    }
+  });
   const readiness = Promise.all([
     background,
     portalArtwork,
-    waitForLabScene(),
+    document.fonts?.ready ?? Promise.resolve(),
+    waitForPageArtwork(controller.signal),
+    waitForLabScene(controller.signal),
     waitForToolboxCubes(controller.signal),
-    waitForGuestbook(controller.signal),
-    waitForProtectedGate(controller.signal),
+    gateReady,
     new Promise((resolve) => window.setTimeout(resolve, minimumMs)),
-  ]).then(async () => {
-    await Promise.all([document.fonts?.ready ?? Promise.resolve(), waitForPageArtwork(controller.signal)]);
-  });
+  ]);
   let deadline = 0;
   const failure = new Promise<void>((resolve) => {
     deadline = window.setTimeout(resolve, PAGE_READINESS_FAILURE_MS);

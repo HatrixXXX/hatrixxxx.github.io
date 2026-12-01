@@ -92,12 +92,11 @@ const showSakanaCharacters = isAboutPage;
         if (root.dataset.pageKind !== 'home') root.dataset.pageBackground = 'loading';
         root.dataset.initialPageLoaderStartedAt = String(Date.now());
         root.dataset.initialPageLoader = 'visible';
-        if (root.dataset.pageKind === 'home') return;
         window.setTimeout(() => {
           if (root.dataset.initialPageLoader === 'visible') {
             root.dataset.initialPageLoader = 'expired';
           }
-        }, 8_000);
+        }, root.dataset.pageKind === 'home' ? 30_000 : 8_000);
       })();
     </script>
     <meta charset="UTF-8" />
@@ -154,7 +153,6 @@ const showSakanaCharacters = isAboutPage;
       class="visually-hidden"
       transition:persist="visitor-counter"
     >—</span>
-    {import.meta.env.PROD && <script is:inline defer src="https://events.vercount.one/js"></script>}
     <script>
       import '@/scripts/lightbox';
       import '@/scripts/music-player';

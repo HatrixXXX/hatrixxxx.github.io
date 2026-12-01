@@ -187,6 +187,8 @@ test('enabling reduced motion finishes a record exchange immediately', async ({ 
   await record.dblclick();
   await expect(player).toHaveAttribute('data-record-swap', 'true');
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Media-query change is delivered asynchronously, before the 720 ms swap ends.
+  await expect(player).not.toHaveAttribute('data-record-swap', 'true', { timeout: 250 });
 
   const state = await player.evaluate((element) => ({
     swapping: element.hasAttribute('data-record-swap'),

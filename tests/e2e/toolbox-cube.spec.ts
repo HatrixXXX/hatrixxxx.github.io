@@ -80,8 +80,8 @@ test('hover lifts one cube and leaving the tray returns it to its socket', async
   await page.waitForTimeout(70);
   expect(await changedPixels(motionRest, await capture())).toBeGreaterThan(50);
   await page.mouse.move(0, 0);
-  await page.waitForTimeout(220);
-  expect(await changedPixels(motionRest, await capture())).toBeLessThan(10);
+  // A short hover still completes its 420 ms minimum lift before settling.
+  await expect.poll(async () => changedPixels(motionRest, await capture())).toBeLessThan(10);
 });
 
 test('quickly crossing cubes still shows each lift before they settle', async ({ page }) => {

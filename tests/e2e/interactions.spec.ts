@@ -106,10 +106,19 @@ test('search results show a highlighted body excerpt and carry the query to the 
 });
 
 test('post pages locate and temporarily highlight the searched paragraph', async ({ page }) => {
-  await page.goto('/posts/体系结构方法学/?q=矩阵');
+  const response = await page.request.get('/search-index.json');
+  const documents = await response.json() as Array<{ url: string; paragraphs: string[]; locked: boolean }>;
+  const article = documents.find((entry) => !entry.locked && entry.url.startsWith('/posts/') && entry.paragraphs.some((paragraph) => /\p{Script=Han}{12}/u.test(paragraph)));
+  expect(article).toBeDefined();
+  await page.goto(article!.url);
+  const paragraphs = await page.locator('.prose p').allTextContents();
+  const query = paragraphs.flatMap((paragraph) => paragraph.match(/\p{Script=Han}{12}/u) ?? [])
+    .find((text) => article!.paragraphs.some((paragraph) => paragraph.includes(text)));
+  expect(query).toBeTruthy();
+  await page.goto(`${article!.url}?q=${encodeURIComponent(query!)}`);
 
   const hit = page.locator('.prose [data-search-hit]');
-  await expect(hit).toContainText('矩阵存储结构');
+  await expect(hit).toContainText(query!);
   await expect(hit).toHaveCSS('box-shadow', /inset/);
 });
 

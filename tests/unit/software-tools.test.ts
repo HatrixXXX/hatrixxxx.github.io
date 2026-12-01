@@ -29,19 +29,19 @@ describe('software tool cabinet data', () => {
       expect(tool.description.trim().length).toBeGreaterThan(0);
       expect(tool.purpose.trim().length).toBeGreaterThan(0);
       expect(new URL(tool.href).protocol).toBe('https:');
-      expect(tool.icon).toMatch(/^\/assets\/tool-icons\/[a-z0-9-]+\.(?:png|svg|ico)$/);
+      expect(tool.icon).toMatch(/^\/assets\/tool-icons\/[a-z0-9-]+\.(?:webp|svg)$/);
     }
     expect(new Set(SOFTWARE_TOOLS.map((tool) => tool.icon)).size).toBe(SOFTWARE_TOOLS.length);
   });
 
   it('keeps listed icons at their available source resolution', async () => {
     const iconDirectory = join(process.cwd(), 'public', 'assets', 'tool-icons');
-    const expectedFiles = SOFTWARE_TOOLS.map((tool) => tool.icon.split('/').at(-1)).sort();
     const actualFiles = readdirSync(iconDirectory).filter((file) => /\.(?:png|svg|ico)$/.test(file)).sort();
-    expect(actualFiles).toEqual(expectedFiles);
     const sourceNames = readFileSync(join(iconDirectory, 'SOURCES.txt'), 'utf8')
       .match(/^[a-z0-9-]+\.(?:png|svg|ico) <- /gm)?.map((line) => line.slice(0, -4)).sort();
-    expect(sourceNames).toEqual(expectedFiles);
+    expect(sourceNames).toEqual(actualFiles);
+    const expectedRuntimeFiles = actualFiles.map((file) => file.replace(/\.(png|ico)$/, '-display-v1.webp')).sort();
+    expect(SOFTWARE_TOOLS.map((tool) => tool.icon.split('/').at(-1)).sort()).toEqual(expectedRuntimeFiles);
 
     const sourceLimited = new Set(['solidworks.png', 'q-dir.png']);
     const reconstructed = new Set(['vivado.png', 'mobaxterm.png', 'spacesniffer.png', '7zip.svg']);
@@ -66,6 +66,18 @@ describe('software tool cabinet data', () => {
         expect([width, height], file).toEqual([512, 512]);
         expect((await sharp(path).metadata()).hasAlpha, file).toBe(true);
       }
+    }
+  });
+
+  it('serves bounded icon textures while retaining source artwork', async () => {
+    for (const tool of SOFTWARE_TOOLS) {
+      if (!tool.icon.endsWith('.webp')) continue;
+      const metadata = await sharp(join(process.cwd(), 'public', tool.icon)).metadata();
+      expect(metadata.format, tool.name).toBe('webp');
+      expect(metadata.width, tool.name).toBeGreaterThan(0);
+      expect(metadata.height, tool.name).toBeGreaterThan(0);
+      expect(metadata.width, tool.name).toBeLessThanOrEqual(256);
+      expect(metadata.height, tool.name).toBeLessThanOrEqual(256);
     }
   });
 });

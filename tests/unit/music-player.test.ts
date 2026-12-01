@@ -111,7 +111,7 @@ describe('music player', () => {
     expect(Audio).not.toHaveBeenCalled();
   });
 
-  it('prefetches the selected song after playback starts', () => {
+  it('does not request the selected song until playback starts', () => {
     vi.useFakeTimers();
     class TestAudio extends EventTarget {
       preload = '';
@@ -119,7 +119,7 @@ describe('music player', () => {
       currentTime = 0;
       volume = 0.7;
       src = '';
-      load() {}
+      load = vi.fn();
       play() { this.paused = false; this.dispatchEvent(new Event('play')); return Promise.resolve(); }
       pause() { this.paused = true; this.dispatchEvent(new Event('pause')); }
     }
@@ -127,10 +127,14 @@ describe('music player', () => {
     const { root, record } = playerFixture('/');
     const playerAudio = initializeMusicPlayer([{ id: 'one', title: 'One', artist: 'Artist', src: '/one.mp3' }], root)!;
 
-    expect(playerAudio.preload).toBe('metadata');
+    expect(playerAudio.preload).toBe('none');
+    expect(playerAudio.src).toBe('');
+    expect(playerAudio.load).not.toHaveBeenCalled();
     record.dispatchEvent(new Event('click'));
     vi.advanceTimersByTime(350);
     expect(playerAudio.preload).toBe('auto');
+    expect(playerAudio.src).toBe('/one.mp3');
+    expect(playerAudio.load).toHaveBeenCalledOnce();
   });
 
   it('shows buffering during a playback gap and restores the track when audio resumes', () => {

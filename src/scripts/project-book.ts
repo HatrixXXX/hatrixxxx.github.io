@@ -1,5 +1,25 @@
 import { createTimeline } from 'animejs';
 
+function loadProjectImages(element: Element): void {
+  element.querySelectorAll<HTMLImageElement>('img[data-project-src]').forEach((image) => {
+    const src = image.dataset.projectSrc;
+    if (!src) return;
+    image.loading = 'eager';
+    image.src = src;
+    delete image.dataset.projectSrc;
+  });
+  element.querySelectorAll<HTMLVideoElement>('video').forEach((video) => {
+    if (video.dataset.projectSrc) {
+      video.muted = true;
+      video.poster = video.dataset.projectPoster ?? '';
+      video.src = video.dataset.projectSrc;
+      delete video.dataset.projectSrc;
+      delete video.dataset.projectPoster;
+    }
+    if (video.paused && !document.hidden) void video.play().catch(() => {});
+  });
+}
+
 function sourceOffset(source: DOMRect, destination: DOMRect) {
   return {
     x: source.left - destination.left,
@@ -43,6 +63,7 @@ function bindCarousel(media: HTMLElement, reducedMotion: MediaQueryList): Carous
     while (current > length + 2) { current -= length; target -= length; }
   };
   const place = () => {
+    const visible = media.closest('dialog')?.open && !media.closest<HTMLElement>('[data-project-detail]')?.hidden;
     renderedSlides.forEach((slide, index) => {
       const distance = index - current;
       const proximity = Math.abs(distance);
@@ -50,6 +71,8 @@ function bindCarousel(media: HTMLElement, reducedMotion: MediaQueryList): Carous
       slide.style.opacity = String(Math.max(0.18, 0.58 ** proximity));
       slide.style.zIndex = String(Math.round(100 - proximity * 10));
       slide.style.pointerEvents = proximity < 0.5 ? 'auto' : 'none';
+      if (visible && proximity <= 2) loadProjectImages(slide);
+      else slide.querySelectorAll('video').forEach((video) => video.pause());
     });
     const nearest = ((Math.round(current) - 2) % length + length) % length;
     if (counter && nearest !== announcedIndex) {
@@ -208,6 +231,7 @@ function bindProjectShowcase(): void {
     motionTimeline?.cancel();
     motionTimeline = undefined;
     carousels.forEach((carousel) => carousel.finish());
+    dialog.querySelectorAll('video').forEach((video) => video.pause());
     expandedVessel()?.style.removeProperty('transform');
     infoCard()?.style.removeProperty('transform');
     infoCard()?.style.removeProperty('opacity');
@@ -274,8 +298,6 @@ function bindProjectShowcase(): void {
       item.hidden = detailIndex !== index;
       item.inert = detailIndex !== index;
     });
-    const media = detail.querySelector<HTMLElement>('[data-project-carousel]');
-    if (media) carousels.get(media)?.reset();
     const title = badge.textContent?.trim() ?? '';
     if (status) status.textContent = `当前作品：${title}`;
     dialog.setAttribute('aria-label', `作品详情：${title}`);
@@ -284,6 +306,13 @@ function bindProjectShowcase(): void {
     active = true;
     dialog.style.setProperty('--showcase-backdrop-alpha', '0');
     dialog.showModal();
+    loadProjectImages(detail.querySelector('[data-expanded-vessel]')!);
+    const media = detail.querySelector<HTMLElement>('[data-project-carousel]');
+    if (media) {
+      const carousel = carousels.get(media);
+      if (carousel) carousel.reset();
+      else loadProjectImages(media);
+    }
     document.documentElement.style.overflow = 'hidden';
     badge.style.visibility = 'hidden';
     dialog.focus({ preventScroll: true });
@@ -320,8 +349,9 @@ function bindProjectShowcase(): void {
     finishOpen();
   }, { signal: controller.signal });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) return;
     carousels.forEach((carousel) => carousel.finish());
+    if (!document.hidden) return;
+    dialog.querySelectorAll('video').forEach((video) => video.pause());
     if (!dialog.open) return;
     if (closing) finishClose();
     else finishOpen();

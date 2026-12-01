@@ -199,7 +199,7 @@
 .home-stage .tile--friends,
 .home-stage .tile--snippets,
 .home-stage .tile--digest {
-  --tile-texture-image: url('/assets/home-textures/microscheme.png');
+  --tile-texture-image: url('/assets/home-textures/microscheme-display-v1.webp');
   --tile-texture-size: 280px 280px;
   --tile-texture-opacity: .17;
   --tile-texture-hover-opacity: .24;
@@ -208,7 +208,7 @@
 .home-stage .tile--projects,
 .home-stage .tile--sanctuary,
 .home-stage .tile--lab-shortcut {
-  --tile-texture-image: url('/assets/home-textures/treadplate1.png');
+  --tile-texture-image: url('/assets/home-textures/treadplate1-display-v1.webp');
   --tile-texture-size: 212px 212px;
   --tile-texture-opacity: .19;
   --tile-texture-hover-opacity: .26;
@@ -223,7 +223,7 @@
 }
 
 .home-stage .tile--software {
-  --tile-texture-image: url('/assets/home-textures/blue-metal-plate.jpg');
+  --tile-texture-image: url('/assets/home-textures/blue-metal-plate-display-v1.webp');
   --tile-texture-size: 260px 260px;
   --tile-texture-opacity: .9;
   --tile-texture-hover-opacity: .9;
