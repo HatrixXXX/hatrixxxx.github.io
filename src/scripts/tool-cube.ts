@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TrackballControls } from 'three/addons/controls/TrackballControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import perspective from '@/config/toolbox-perspective.json';
+import { toolboxAssetUrl } from '@/config/toolbox-assets';
 import {
   calculateInspectionStartPose,
   calculateSocketCubePose,
@@ -11,7 +12,7 @@ import {
   rotateQuaternionAroundScreenYAxis
 } from '@/lib/toolbox-cube-projection';
 
-const toolboxAssetRevision = '20261016-v20';
+type Layout = 'landscape' | 'portrait';
 const minimumLiftMs = 420;
 const inspectionAutoRotationSpeed = 0.000704;
 const inspectionFloatAmplitude = 0.18;
@@ -57,10 +58,14 @@ export function mountToolCube(root: HTMLElement): () => void {
   } | undefined;
   let lastFrame = performance.now();
   let frame = 0;
-  let iconTextures: THREE.Texture[] = [];
   let insertTopDetail: THREE.Texture | undefined;
   let insertSlotDetail: THREE.Texture | undefined;
-  let shellTextures: THREE.Texture[] = [];
+  const shellTextures: Partial<Record<Layout, THREE.Texture>> = {};
+  const ownedTextures = new Set<THREE.Texture>();
+  const ownedModels = new Set<THREE.Group>();
+  const layoutLoads = new Map<Layout, Promise<void>>();
+  let layoutRequest = 0;
+  let preparedLayout: Layout | undefined;
   let cubes: THREE.Group[] = [];
   let liftCubes: THREE.Group[] = [];
   const cubeRestY: number[] = [];
@@ -131,13 +136,14 @@ export function mountToolCube(root: HTMLElement): () => void {
   liftScene.add(keyLight.clone(), rimLight.clone());
 
   const renderPreview = () => {
-    if (!shellTextures.length) {
+    const shell = preparedLayout && shellTextures[preparedLayout];
+    if (!shell) {
       renderer.render(scene, camera);
       return;
     }
     const originalVisibility = cubes.map((cube) => cube.visible);
     const raised = cubes.map((cube, index) => cube.visible && cube.position.y > cubeRestY[index] + 0.001);
-    shellMaterial.map = narrowScreen.matches ? shellTextures[1] : shellTextures[0];
+    shellMaterial.map = shell;
     liftCubes.forEach((liftCube, index) => {
       liftCube.visible = raised[index];
       if (!raised[index]) return;
@@ -218,7 +224,7 @@ export function mountToolCube(root: HTMLElement): () => void {
     renderer.setSize(width, height, false);
     controls.handleResize();
     if (!active) {
-      if (cubes.length && shellTextures.length) captureRestSnapshot();
+      if (cubes.length && preparedLayout) captureRestSnapshot();
       else renderPreview();
     }
   };
@@ -229,9 +235,10 @@ export function mountToolCube(root: HTMLElement): () => void {
 
   const setPreviewPose = () => {
     const foam = narrowScreen.matches ? mobileFoam : desktopFoam;
-    if (!foam || !desktopFoam || !mobileFoam) return;
-    desktopFoam.visible = !narrowScreen.matches;
-    mobileFoam.visible = narrowScreen.matches;
+    if (!foam) return;
+    if (desktopFoam) desktopFoam.visible = !narrowScreen.matches;
+    if (mobileFoam) mobileFoam.visible = narrowScreen.matches;
+    preparedLayout = narrowScreen.matches ? 'portrait' : 'landscape';
     const insert = foam.children[0].userData;
     const layout = narrowScreen.matches ? perspective.portrait : perspective.landscape;
     liftAnimations.forEach((motion) => motion.cancel());
@@ -339,10 +346,7 @@ export function mountToolCube(root: HTMLElement): () => void {
   };
   reducedMotion.addEventListener('change', onReducedMotionChange);
   const onLayoutChange = () => {
-    if (!active) {
-      setPreviewPose();
-      resize();
-    }
+    if (cubes.length) void refreshLayout();
   };
   narrowScreen.addEventListener('change', onLayoutChange);
 
@@ -358,30 +362,38 @@ export function mountToolCube(root: HTMLElement): () => void {
 
   const loader = new GLTFLoader();
   const textureLoader = new THREE.TextureLoader();
-  void Promise.all([
-    loader.loadAsync(`/assets/toolbox/rounded-metal-cube.glb?v=${toolboxAssetRevision}`),
-    loader.loadAsync(`/assets/toolbox/${perspective.landscape.model}?v=${toolboxAssetRevision}`),
-    loader.loadAsync(`/assets/toolbox/${perspective.portrait.model}?v=${toolboxAssetRevision}`),
-    textureLoader.loadAsync(`/assets/toolbox/${perspective.landscape.asset}?v=${toolboxAssetRevision}`),
-    textureLoader.loadAsync(`/assets/toolbox/${perspective.portrait.asset}?v=${toolboxAssetRevision}`),
-    textureLoader.loadAsync(`/assets/toolbox/insert-top-detail-v5.webp?v=${toolboxAssetRevision}`),
-    textureLoader.loadAsync(`/assets/toolbox/insert-slot-detail-v5.webp?v=${toolboxAssetRevision}`),
-    Promise.all(tools.map(({ icon }) => textureLoader.loadAsync(icon)))
-  ]).then(([gltf, desktopInsert, mobileInsert, landscapeShell, portraitShell, loadedTopDetail, loadedSlotDetail, loadedIcons]) => {
+  const disposeModel = (model: THREE.Group) => model.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    object.geometry.dispose();
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    materials.forEach((material) => material.dispose());
+  });
+  const loadModel = async (file: string) => {
+    const { scene: model } = await loader.loadAsync(toolboxAssetUrl(file));
     if (disposed) {
-      loadedIcons.forEach((texture) => texture.dispose());
-      loadedTopDetail.dispose();
-      loadedSlotDetail.dispose();
-      landscapeShell.dispose();
-      portraitShell.dispose();
-      for (const model of [gltf.scene, desktopInsert.scene, mobileInsert.scene]) {
-        model.traverse((object) => {
-          if (object instanceof THREE.Mesh) object.geometry.dispose();
-        });
-      }
-      return;
+      disposeModel(model);
+      throw new Error('Toolbox unmounted');
     }
-    gltf.scene.traverse((object) => {
+    ownedModels.add(model);
+    return model;
+  };
+  const loadTexture = async (url: string) => {
+    const texture = await textureLoader.loadAsync(url);
+    if (disposed) {
+      texture.dispose();
+      throw new Error('Toolbox unmounted');
+    }
+    ownedTextures.add(texture);
+    return texture;
+  };
+  const commonAssets = Promise.all([
+    loadModel('rounded-metal-cube.glb'),
+    loadTexture(toolboxAssetUrl('insert-top-detail-v5.webp')),
+    loadTexture(toolboxAssetUrl('insert-slot-detail-v5.webp')),
+    Promise.all(tools.map(({ icon }) => loadTexture(icon)))
+  ]).then(([model, loadedTopDetail, loadedSlotDetail, loadedIcons]) => {
+    if (disposed) return;
+    model.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of materials) {
@@ -390,8 +402,7 @@ export function mountToolCube(root: HTMLElement): () => void {
         material.needsUpdate = true;
       }
     });
-    cubeBaseWidth = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3()).x;
-    iconTextures = loadedIcons;
+    cubeBaseWidth = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).x;
     cubes = loadedIcons.map((iconTexture, index) => {
       iconTexture.colorSpace = THREE.SRGBColorSpace;
       iconTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -403,7 +414,7 @@ export function mountToolCube(root: HTMLElement): () => void {
         side: THREE.FrontSide,
         toneMapped: false
       });
-      const cube = gltf.scene.clone(true);
+      const cube = model.clone(true);
       cube.name = `${tools[index].name} tool cube`;
       for (const [x, y, z, rx, ry] of orientations) {
         const face = new THREE.Group();
@@ -427,10 +438,6 @@ export function mountToolCube(root: HTMLElement): () => void {
       liftGroup.add(lifted);
       return lifted;
     });
-    desktopFoam = desktopInsert.scene;
-    mobileFoam = mobileInsert.scene;
-    shellTextures = [landscapeShell, portraitShell];
-    shellTextures.forEach((texture) => { texture.colorSpace = THREE.SRGBColorSpace; });
     insertTopDetail = loadedTopDetail;
     insertSlotDetail = loadedSlotDetail;
     for (const texture of [insertTopDetail, insertSlotDetail]) {
@@ -439,48 +446,84 @@ export function mountToolCube(root: HTMLElement): () => void {
       texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
       texture.colorSpace = THREE.SRGBColorSpace;
     }
-    for (const foam of [desktopFoam, mobileFoam]) {
+  });
+  const loadLayout = (layout: Layout): Promise<void> => {
+    const cached = layoutLoads.get(layout);
+    if (cached) return cached;
+    const pending = Promise.all([
+      loadModel(perspective[layout].model),
+      loadTexture(toolboxAssetUrl(perspective[layout].asset)),
+      commonAssets
+    ]).then(([foam, shell]) => {
+      if (disposed) return;
+      shell.colorSpace = THREE.SRGBColorSpace;
+      shellTextures[layout] = shell;
+      foam.visible = false;
+      if (layout === 'portrait') mobileFoam = foam;
+      else desktopFoam = foam;
       foam.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           const materials = Array.isArray(object.material) ? object.material : [object.material];
           for (const material of materials) {
             if (material instanceof THREE.MeshBasicMaterial && material.name === 'Dense charcoal damping foam') {
-              material.map = loadedTopDetail;
+              material.map = insertTopDetail!;
               material.color.setHex(0x24272e);
               material.needsUpdate = true;
             }
             if (material instanceof THREE.MeshBasicMaterial && material.name === 'Recessed foam socket walls') {
-              material.map = loadedSlotDetail;
+              material.map = insertSlotDetail!;
               material.color.setHex(0x161a20);
               material.needsUpdate = true;
             }
             if (material instanceof THREE.MeshBasicMaterial && material.name === 'Dark socket floors') {
-              material.map = loadedSlotDetail;
+              material.map = insertSlotDetail!;
               material.color.setHex(0x0c0f14);
               material.needsUpdate = true;
             }
           }
         }
       });
-    }
-    scene.add(desktopFoam, mobileFoam);
-    setPreviewPose();
-    captureRestSnapshot();
-    requestAnimationFrame(() => {
-      if (disposed) return;
-      status.hidden = true;
-      preview.setAttribute('aria-busy', 'false');
-      root.dataset.cubeCount = String(cubes.length);
-      triggers.forEach((button) => { button.disabled = false; });
-      root.dataset.cubeReady = '';
+      scene.add(foam);
     });
-  }).catch(() => {
-    if (!disposed) {
-      root.dataset.cubeError = '';
-      status.textContent = '模型载入失败，请刷新页面';
-      preview.setAttribute('aria-busy', 'false');
+    layoutLoads.set(layout, pending);
+    return pending;
+  };
+  const refreshLayout = async () => {
+    const request = ++layoutRequest;
+    const layout: Layout = narrowScreen.matches ? 'portrait' : 'landscape';
+    if (!active) {
+      delete root.dataset.cubeReady;
+      triggers.forEach((button) => { button.disabled = true; });
+      preview.setAttribute('aria-busy', 'true');
     }
-  });
+    try {
+      await loadLayout(layout);
+      if (disposed || request !== layoutRequest || active) return;
+      if (layout !== (narrowScreen.matches ? 'portrait' : 'landscape')) {
+        void refreshLayout();
+        return;
+      }
+      setPreviewPose();
+      resize();
+      requestAnimationFrame(() => {
+        if (disposed || request !== layoutRequest || active) return;
+        status.hidden = true;
+        preview.setAttribute('aria-busy', 'false');
+        root.dataset.cubeCount = String(cubes.length);
+        root.dataset.cubeLayout = layout;
+        triggers.forEach((button) => { button.disabled = false; });
+        root.dataset.cubeReady = '';
+      });
+    } catch {
+      if (!disposed && request === layoutRequest) {
+        root.dataset.cubeError = '';
+        status.hidden = false;
+        status.textContent = '模型载入失败，请刷新页面';
+        preview.setAttribute('aria-busy', 'false');
+      }
+    }
+  };
+  void refreshLayout();
 
   const render = (now: number) => {
     if (disposed || !active) return;
@@ -625,8 +668,8 @@ export function mountToolCube(root: HTMLElement): () => void {
     inspectedRestQuaternion.copy(inspectedCube.quaternion);
     capturePreviewSnapshot(inspectedCube);
     group.visible = true;
-    desktopFoam!.visible = false;
-    mobileFoam!.visible = false;
+    if (desktopFoam) desktopFoam.visible = false;
+    if (mobileFoam) mobileFoam.visible = false;
     group.position.set(0, 0, 0);
     group.scale.setScalar(1);
     group.rotation.set(0, 0, 0);
@@ -708,6 +751,7 @@ export function mountToolCube(root: HTMLElement): () => void {
     inspection = undefined;
     inspectedCube = undefined;
     pointerGesture = undefined;
+    void refreshLayout();
   };
   triggers.forEach((button) => button.addEventListener('click', openCube));
   triggers.forEach((button, index) => {
@@ -774,10 +818,7 @@ export function mountToolCube(root: HTMLElement): () => void {
     liftAnimations.forEach((motion) => motion.cancel());
     liftAnimations.clear();
     controls.dispose();
-    iconTextures.forEach((texture) => texture.dispose());
-    insertTopDetail?.dispose();
-    insertSlotDetail?.dispose();
-    shellTextures.forEach((texture) => texture.dispose());
+    ownedTextures.forEach((texture) => texture.dispose());
     shellPlane.geometry.dispose();
     shellMaterial.dispose();
     iconGeometry.dispose();
@@ -792,15 +833,7 @@ export function mountToolCube(root: HTMLElement): () => void {
     }));
     geometries.forEach((geometry) => geometry.dispose());
     materials.forEach((material) => material.dispose());
-    for (const foam of [desktopFoam, mobileFoam]) {
-      foam?.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          object.geometry.dispose();
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          materials.forEach((material) => material.dispose());
-        }
-      });
-    }
+    ownedModels.forEach(disposeModel);
     environment.dispose();
     pmrem.dispose();
     renderer.dispose();

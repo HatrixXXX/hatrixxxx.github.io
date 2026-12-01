@@ -26,7 +26,8 @@ export const APPROVED_IMAGE_REFS = [
   '340c74e3150add75e7a97976a595e042f78f005f',
   'a7255199e50b515b4bd5524938b2e66f4dd02985',
   '0f5ede863cbb8f2fad5eaf2c84bab90ef19140ed',
-  'e24163cebfe5e007f018f59c0599c0650ddf7fa9'
+  'e24163cebfe5e007f018f59c0599c0650ddf7fa9',
+  '2fed0185dbf80e4da6ad43f63157e62eb5a798ba'
 ] as const;
 
 const imagePrefix = (ref: string) => `https://cdn.jsdelivr.net/gh/${IMAGE_REPOSITORY}@${ref}/img/`;

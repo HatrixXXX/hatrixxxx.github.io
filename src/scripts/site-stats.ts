@@ -274,6 +274,17 @@ export function initializeSiteStats(): void {
   synchronizeVisitorCount();
 }
 
-document.addEventListener('astro:page-load', initializeSiteStats);
+let visitorScriptRequested = false;
+document.addEventListener('astro:page-load', () => {
+  initializeSiteStats();
+  // Astro waits for external scripts present in the incoming HTML, including
+  // async scripts. Start optional statistics only after that navigation settles.
+  if (!import.meta.env.PROD || visitorScriptRequested || !document.querySelector('[data-site-footer]')) return;
+  visitorScriptRequested = true;
+  const script = document.createElement('script');
+  script.src = 'https://events.vercount.one/js';
+  script.async = true;
+  document.head.append(script);
+});
 initializeSiteStats();
 

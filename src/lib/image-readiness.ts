@@ -6,8 +6,8 @@ export type ReadinessImage = EventTarget & {
 };
 
 function waitForLoad(image: ReadinessImage, signal: AbortSignal): Promise<boolean> {
-  image.loading = 'eager';
   if (signal.aborted) return Promise.resolve(false);
+  image.loading = 'eager';
   if (image.complete) return Promise.resolve(image.naturalWidth > 0);
 
   return new Promise((resolve) => {
@@ -23,6 +23,35 @@ function waitForLoad(image: ReadinessImage, signal: AbortSignal): Promise<boolea
     image.addEventListener('error', onError, { once: true });
     signal.addEventListener('abort', onError, { once: true });
   });
+}
+
+/** CSS artwork has no load event target in the DOM. Share successful URL decodes
+ * across navigation; failed requests are removed so revisiting can retry them. */
+const decodedSources = new Map<string, Promise<boolean>>();
+
+export function waitForImageSource(src: string): Promise<boolean> {
+  const existing = decodedSources.get(src);
+  if (existing) return existing;
+  const image = new Image();
+  image.src = src;
+  const result = new Promise<boolean>((resolve) => {
+    const timer = globalThis.setTimeout(() => {
+      image.src = '';
+      resolve(false);
+    }, 30_000);
+    void image.decode().then(() => {
+      globalThis.clearTimeout(timer);
+      resolve(image.naturalWidth > 0);
+    }, () => {
+      globalThis.clearTimeout(timer);
+      resolve(false);
+    });
+  }).then((ready) => {
+    if (!ready) decodedSources.delete(src);
+    return ready;
+  });
+  decodedSources.set(src, result);
+  return result;
 }
 
 export async function waitForImages(

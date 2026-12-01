@@ -25,7 +25,7 @@ test('each tool cube opens its matching inspection view and attracts the magneti
   await cube.click({ force: true });
   await expect(page.getByRole('dialog', { name: 'ContextMenuManager 方块预览' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(cube).toBeFocused();
+  await expect(page.locator('[data-back-button]')).toBeFocused();
 });
 
 test('phone toolbox keeps the cube within the viewport', async ({ browser }) => {

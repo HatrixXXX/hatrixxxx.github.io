@@ -148,7 +148,7 @@ describe('Astro project tooling', () => {
 
   it('documents the private repository as the only published article authoring location', () => {
     const readme = readFileSync('README.md', 'utf8');
-    const agents = readFileSync('AGENTS.md', 'utf8');
+    const agents = readFileSync('docs/AGENTS.md', 'utf8');
 
     expect(readme).toContain('`.private-blogs/posts/`：已发布文章');
     expect(readme).toContain('`.private-blogs/` 是独立的私有 Git 仓库');
@@ -165,7 +165,7 @@ describe('Astro project tooling', () => {
 
   it('documents Astro build state as secret-bearing and never safe to persist', () => {
     const readme = readFileSync('README.md', 'utf8');
-    const agents = readFileSync('AGENTS.md', 'utf8');
+    const agents = readFileSync('docs/AGENTS.md', 'utf8');
 
     expect(readme).toContain('生产构建生成的 `.astro/` 是带密构建状态');
     expect(readme).toContain('不得缓存、上传或提交');

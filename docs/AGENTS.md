@@ -21,7 +21,7 @@
 - 本节关于验证时机和推送流程的规定优先于本文件其他“完成前验证”“实际检查”要求、运维文档和通用 Skill 的默认验证流程；不得因风险、页面渲染或动效恢复本地推送前门禁。
 - 仅在用户明确要求，或修复 GitHub Actions 失败确需最小化本地预览时，使用 `http://127.0.0.1:4321/`，不得使用自动顺延的其他端口。先以 HTTP 请求检查 4321：若是本项目的服务则直接复用；未运行时才启动 `corepack pnpm astro dev --background --host 127.0.0.1 --port 4321`，并以 4321 的 HTTP 响应确认。`corepack pnpm astro dev status` 仅作辅助；若它返回其他端口，不能把该端口作为预览地址。4321 被其他服务占用时先查明并报告，不自动改用其他端口。
 - 不重复启动同端口服务。用户可能继续查看时保持预览运行；仅用于本次 CI 失败修复验证且不再需要时，可停止本会话启动的进程，不停止其他会话进程。不自动安装浏览器，也不默认运行全量 E2E 或视觉回归。
-- 详细命令、CI 检查项、CI 陷阱和基线更新流程见 [docs/operations/testing.md](docs/operations/testing.md)；其中的本地推送前验证要求以本节为准。
+- 详细命令、CI 检查项、CI 陷阱和基线更新流程见 [docs/operations/testing.md](operations/testing.md)；其中的本地推送前验证要求以本节为准。
 
 ## 项目级前端设计 Skills
 
@@ -35,7 +35,7 @@
 | `visual-asset-upgrade` | 用户指定页面或组件做视觉素材质感升级时，完成原创位图规划、生成、处理和接入；验证遵循上文“修改、推送与 GitHub Actions”。 |
 
 - 完整页面设计通常依次使用 `ui-ux-pro-max`、`frontend-design` 和 `impeccable`；小改动只用必要工具，不叠加多套方案或批准门。
-- 视觉实现以用户提供的参考、[DESIGN.md](DESIGN.md)、现有页面和代码为准。现有文档已经说明产品、受众和主题时，不要求用户重复确认。
+- 视觉实现以用户提供的参考、[DESIGN.md](../DESIGN.md)、现有页面和代码为准。现有文档已经说明产品、受众和主题时，不要求用户重复确认。
 - `visual-asset-upgrade` 只在新图片能明显改善材质或体积时触发；纯内容或不需要新图的小型样式调整不触发。每件素材的完整提示词保存在 `docs/design-references/<目标部位>/prompts.md`，不让用户逐张选图或下载。
 - 用户提供的参考只用于提取视觉规律，不复制他人源码、文案、品牌或个人资产。未经许可核实的参考图不作为运行时素材。
 - 实现动画或动效时，尽量参考 [Anime.js](https://animejs.com/) 的能力与示例，制作炫酷且流畅的动画；按需使用动画库，不为简单效果增加不必要的依赖。
@@ -63,7 +63,7 @@ corepack pnpm test:e2e
 - `.private-sanctuary/sanctuary/` 是秘境来源，位于独立私有仓库 `HatrixXXX/hatrix-sanctuary`。秘境总览和详情使用现有管理员 key 加锁，文本进入加密产物。封面和正文图片遵守下方图床规则。未配置 `cover` 时使用统一默认封面。
 - `.private-snippets/snippets/` 是随笔来源，位于独立私有仓库 `HatrixXXX/hatrix-snippets`；公开仓库不跟踪随笔源文件。随笔总览和详情使用现有管理员 key 加锁，标题、摘要和正文进入加密产物；URL 与封面仍公开。
 - `.env.local` 保存本机 `HATRIX_ADMIN_KEY`，至少 8 个字符；禁止提交、分享或复制到内容仓库。
-- `src/content/projects/` 是作品集合，填写规则见 [README.md 的“新增作品”](README.md#新增作品)；作品状态只能是 `idea|active|done|archived`。
+- `src/content/projects/` 是作品集合，填写规则见 [README.md 的“新增作品”](../README.md#新增作品)；作品状态只能是 `idea|active|done|archived`。
 - `src/data/playlist.ts` 允许为空；空歌单不创建 `Audio` 对象，也不填演示数据。秘境为空同样合法。
 - `src/config/navigation.ts` 是主导航、关于子页和首页快捷链接的唯一来源；`src/config/site.ts` 保存域名、作者、社交链接、Twikoo 后端和站点验证信息。
 - `public/assets/` 是站点界面图片、图标、纹理、光标和音频的统一目录。文章封面和正文图片一律引用图床。`src/` 不存放运行时素材。首页分块源图与运行时资源只放在 `public/assets/home/` 对应目录。
@@ -90,7 +90,7 @@ corepack pnpm test:e2e
 - 主导航栏目页不显示 Hero 主副标题栏；归档、旧分页和 404 可使用紧凑 Hero。文章详情以标题和元信息开头，不恢复题图横幅或波浪分隔。
 - 站内页面默认不能拖选文字；只有文章正文和输入、选择、可编辑控件允许选择。空白区域、链接、按钮和顶栏使用现有自定义光标，热点与尺寸规则以当前 CSS 和 `DESIGN.md` 为准。
 - 直接打开或刷新任意站点页面时使用 splash；站内链接和历史返回使用 Astro 客户端 transition。退场等待目标页资源或场景首帧就绪，超时只处理失败，不决定动画类型。
-- 全站只挂载一个播放器，以 `transition:persist` 保留 DOM 和 Audio；首页常驻，非首页折叠到左侧。具体交互、尺寸、金句、首页画布、作品图鉴、收藏夹、工具箱、友链、留言板和实验场规则以 [DESIGN.md](DESIGN.md) 与当前组件为准。
+- 全站只挂载一个播放器，以 `transition:persist` 保留 DOM 和 Audio；首页常驻，非首页折叠到左侧。具体交互、尺寸、金句、首页画布、作品图鉴、收藏夹、工具箱、友链、留言板和实验场规则以 [DESIGN.md](../DESIGN.md) 与当前组件为准。
 - 用户明确选定的 `public/assets/home/hatrix-character-v5.png`、首页背景、人物分块、作品图鉴和其他已选素材不得因一般视觉改造重新生成、删减或改写。设计参考目录不作为网页运行时素材。
 - 只有文章页启用页脚和站点统计。Vercount 只在生产环境加载固定脚本 `https://events.vercount.one/js`；开发和测试不得请求该服务，加载失败时访客数保持 `—`。
 
@@ -117,9 +117,9 @@ corepack pnpm test:e2e
 
 ## 按需文档
 
-- 当前视觉、素材和组件状态：[DESIGN.md](DESIGN.md)
-- 测试、构建、CI 与基线更新：[docs/operations/testing.md](docs/operations/testing.md)
-- Cloudflare 和 Twikoo 运维：[docs/operations/cloudflare.md](docs/operations/cloudflare.md)、[docs/operations/twikoo.md](docs/operations/twikoo.md)
-- 历史设计和实施记录索引：[docs/superpowers/README.md](docs/superpowers/README.md)
+- 当前视觉、素材和组件状态：[DESIGN.md](../DESIGN.md)
+- 测试、构建、CI 与基线更新：[docs/operations/testing.md](operations/testing.md)
+- Cloudflare 和 Twikoo 运维：[docs/operations/cloudflare.md](operations/cloudflare.md)、[docs/operations/twikoo.md](operations/twikoo.md)
+- 历史设计和实施记录索引：[docs/superpowers/README.md](superpowers/README.md)
 
 只读取当前任务涉及的文档。旧设计和计划是历史证据，不覆盖当前代码、测试、用户要求和本文硬约束。

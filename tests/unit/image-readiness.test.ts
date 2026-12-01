@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { waitForImages, type ReadinessImage } from '../../src/lib/image-readiness';
+import { waitForImages, waitForImageSource, type ReadinessImage } from '../../src/lib/image-readiness';
 
 // Resolve the Astro alias to the real module without mocking readiness behavior.
 vi.mock('@/lib/image-readiness', async () => import('../../src/lib/image-readiness'));
@@ -10,6 +10,48 @@ class FakeImage extends EventTarget {
   loading = 'lazy';
   decode = vi.fn(async (): Promise<void> => undefined);
 }
+
+describe('CSS image readiness', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+  it('shares successful decoding across page navigations', async () => {
+    const image = Object.assign(new FakeImage(), { naturalWidth: 100, src: '' });
+    const create = vi.fn(function () { return image; });
+    vi.stubGlobal('Image', create);
+    const first = waitForImageSource('/cached-artwork.webp');
+    expect(waitForImageSource('/cached-artwork.webp')).toBe(first);
+    await expect(first).resolves.toBe(true);
+    await expect(waitForImageSource('/cached-artwork.webp')).resolves.toBe(true);
+    expect(create).toHaveBeenCalledOnce();
+    expect(image.decode).toHaveBeenCalledOnce();
+  });
+
+  it('retries a failed CSS image on the next navigation', async () => {
+    const image = Object.assign(new FakeImage(), { src: '' });
+    image.decode.mockRejectedValueOnce(new Error('offline'));
+    const create = vi.fn(function () { return image; });
+    vi.stubGlobal('Image', create);
+    await expect(waitForImageSource('/retry-artwork.webp')).resolves.toBe(false);
+    image.naturalWidth = 100;
+    await expect(waitForImageSource('/retry-artwork.webp')).resolves.toBe(true);
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it('ends a stalled decode and permits a later retry', async () => {
+    vi.useFakeTimers();
+    const image = Object.assign(new FakeImage(), { src: '' });
+    image.decode.mockImplementation(() => new Promise(() => {}));
+    vi.stubGlobal('Image', vi.fn(function () { return image; }));
+    const result = waitForImageSource('/stalled-artwork.webp');
+    await vi.advanceTimersByTimeAsync(30_000);
+    await expect(result).resolves.toBe(false);
+    expect(image.src).toBe('');
+    expect(vi.getTimerCount()).toBe(0);
+    image.naturalWidth = 100;
+    image.decode.mockResolvedValue(undefined);
+    await expect(waitForImageSource('/stalled-artwork.webp')).resolves.toBe(true);
+  });
+});
 
 describe('image readiness', () => {
   afterEach(() => vi.useRealTimers());

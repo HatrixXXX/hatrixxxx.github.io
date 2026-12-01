@@ -29,7 +29,7 @@ body.guestbook-page.plain-page > main.guestbook-main {
   min-height: 0;
   border: solid transparent;
   border-width: var(--guestbook-frame-top) var(--guestbook-frame-side) var(--guestbook-frame-bottom);
-  border-image-source: url('/assets/guestbook/terminal-frame.png');
+  border-image-source: url('/assets/guestbook/terminal-frame-display-v1.webp');
   border-image-slice: 130 297 201 297;
   border-image-width: 1;
   border-image-repeat: stretch;
@@ -43,7 +43,7 @@ body.guestbook-page.plain-page > main.guestbook-main {
   inset: calc(0px - var(--guestbook-frame-top)) calc(0px - var(--guestbook-frame-side)) calc(0px - var(--guestbook-frame-bottom));
   border: solid transparent;
   border-width: var(--guestbook-frame-top) var(--guestbook-frame-side) var(--guestbook-frame-bottom);
-  border-image-source: url('/assets/guestbook/terminal-frame.png');
+  border-image-source: url('/assets/guestbook/terminal-frame-display-v1.webp');
   border-image-slice: 130 297 201 297;
   border-image-width: 1;
   border-image-repeat: stretch;

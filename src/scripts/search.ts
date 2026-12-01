@@ -1,8 +1,9 @@
-import MiniSearch from 'minisearch';
+import type MiniSearch from 'minisearch';
 import { excerptForMatch, normalizeSearchText, searchTerms, tokenizeSearchText, type SearchDocument } from '@/lib/search';
 
 const RESULT_LIMIT = 20;
 let indexPromise: Promise<MiniSearch<SearchDocument>> | undefined;
+let searchRequest = 0;
 
 function overlay(): HTMLDialogElement | null {
   return document.querySelector<HTMLDialogElement>('[data-search-overlay]');
@@ -10,18 +11,20 @@ function overlay(): HTMLDialogElement | null {
 
 async function searchIndex(): Promise<MiniSearch<SearchDocument>> {
   if (!indexPromise) {
-    indexPromise = fetch('/search-index.json')
-      .then((response) => {
+    indexPromise = Promise.all([
+      import('minisearch'),
+      fetch('/search-index.json').then((response) => {
         if (!response.ok) throw new Error(`Search index request failed: ${response.status}`);
         return response.json() as Promise<SearchDocument[]>;
       })
-      .then((documents) => {
+    ])
+      .then(async ([{ default: MiniSearch }, documents]) => {
         const index = new MiniSearch<SearchDocument>({
           fields: ['title', 'description', 'text'],
           storeFields: ['url', 'title', 'locked', 'paragraphs'],
           tokenize: tokenizeSearchText
         });
-        index.addAll(documents);
+        await index.addAllAsync(documents, { chunkSize: 5 });
         return index;
       });
   }
@@ -44,13 +47,16 @@ async function openSearch(): Promise<void> {
   if (status) status.textContent = '正在载入搜索索引…';
   try {
     await searchIndex();
-    if (status && input.value.trim() === '') status.textContent = '输入关键词开始搜索';
+    if (!dialog.open || !input.isConnected) return;
+    if (input.value.trim()) await renderResults(input);
+    else if (status) status.textContent = '输入关键词开始搜索';
   } catch {
-    if (status) status.textContent = '搜索索引暂时无法载入';
+    if (status && dialog.open && input.isConnected) status.textContent = '搜索索引暂时无法载入';
   }
 }
 
 function closeSearch(): void {
+  searchRequest += 1;
   const dialog = overlay();
   if (dialog?.open) dialog.close();
 }
@@ -79,6 +85,7 @@ function appendHighlightedText(parent: HTMLElement, text: string, query: string)
 }
 
 async function renderResults(input: HTMLInputElement): Promise<void> {
+  const request = ++searchRequest;
   const dialog = input.closest<HTMLDialogElement>('[data-search-overlay]');
   const results = dialog?.querySelector<HTMLOListElement>('[data-search-results]');
   const status = dialog?.querySelector<HTMLElement>('[data-search-status]');
@@ -91,7 +98,9 @@ async function renderResults(input: HTMLInputElement): Promise<void> {
   }
 
   try {
-    const matches = (await searchIndex())
+    const index = await searchIndex();
+    if (request !== searchRequest || !input.isConnected || input.value.trim() !== query) return;
+    const matches = index
       .search(query, { prefix: true, fuzzy: 0.2, combineWith: 'AND' })
       .filter((match) => {
         if (match.locked) return false;
@@ -124,7 +133,7 @@ async function renderResults(input: HTMLInputElement): Promise<void> {
       results.append(item);
     }
   } catch {
-    status.textContent = '搜索索引暂时无法载入';
+    if (request === searchRequest && input.isConnected) status.textContent = '搜索索引暂时无法载入';
   }
 }
 
@@ -136,6 +145,8 @@ document.addEventListener('keydown', (event) => {
     closeSearch();
   }
 });
+
+document.addEventListener('astro:before-swap', () => { searchRequest += 1; });
 
 document.addEventListener('astro:page-load', () => {
   const { pathname, searchParams } = new URL(window.location.href);

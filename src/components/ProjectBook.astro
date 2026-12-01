@@ -22,7 +22,11 @@ const compactJarSpecimenIds = new Set([
   'conet', 'infantry-handbook', 'paper-models', 'personal-website', 'usb3-hub'
 ]);
 const jarImageFor = (project: CollectionEntry<'projects'>) =>
-  jarSpecimenIds.has(project.id) ? `/assets/project-jar-specimens/${project.id}.webp` : project.data.cover;
+  jarSpecimenIds.has(project.id) ? `/assets/project-jar-specimens/${project.id}-display-v1.webp` : project.data.cover;
+const motionSources = new Set([
+  '/assets/project-images/robomaster-06.webp',
+  '/assets/project-images/robomaster-07.webp'
+]);
 ---
 
 <main class="project-showcase" data-project-showcase data-selected="0" aria-label="作品橱窗">
@@ -63,9 +67,9 @@ const jarImageFor = (project: CollectionEntry<'projects'>) =>
             <article class="showcase-detail" data-project-detail={index} data-project-theme={theme} hidden={index !== 0}>
               <div class="showcase-expanded-vessel" data-expanded-vessel data-compact-art={compactJarSpecimenIds.has(project.id) ? '' : undefined} aria-hidden="true">
                 <span class="showcase-expanded-art">
-                  {jarImage ? <img src={jarImage} alt="" loading="lazy" decoding="async" draggable="false" /> : <ProjectArtwork theme={theme} />}
+                  {jarImage ? <img data-project-src={jarImage} alt="" loading="lazy" decoding="async" draggable="false" /> : <ProjectArtwork theme={theme} />}
                 </span>
-                <img class="showcase-expanded-jar" src="/assets/projects/project-cabinet-jar.webp" width="320" height="572" alt="" draggable="false" />
+                <img class="showcase-expanded-jar" data-project-src="/assets/projects/project-cabinet-jar.webp" width="320" height="572" alt="" draggable="false" />
                 <span class="showcase-expanded-name">{title}</span>
               </div>
               <div class="showcase-info-card" data-info-card>
@@ -74,13 +78,20 @@ const jarImageFor = (project: CollectionEntry<'projects'>) =>
                     <div class="showcase-carousel-track" data-carousel-track>
                       {(cover || gallery.length === 0) && (
                         <figure class="showcase-carousel-slide" data-carousel-slide>
-                          {cover ? <img src={cover} alt={coverAlt || title} loading="lazy" decoding="async" draggable="false" /> : <ProjectArtwork theme={theme} />}
+                          {cover ? <img data-project-src={cover} alt={coverAlt || title} loading="lazy" decoding="async" draggable="false" /> : <ProjectArtwork theme={theme} />}
                           {!cover && <figcaption>概念封面 · 实际照片待补充</figcaption>}
                         </figure>
                       )}
                       {gallery.map((photo) => (
                         <figure class="showcase-carousel-slide" data-carousel-slide>
-                          <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" draggable="false" />
+                          {motionSources.has(photo.src) ? (
+                            <video
+                              data-project-src={photo.src.replace('.webp', '-display-v1.mp4')}
+                              data-project-poster={photo.src.replace('.webp', '-poster-v1.webp')}
+                              aria-label={photo.alt}
+                              width="720" height="405" muted loop playsinline preload="none"
+                            />
+                          ) : <img data-project-src={photo.src} alt={photo.alt} loading="lazy" decoding="async" draggable="false" />}
                           {photo.caption && <figcaption>{photo.caption}</figcaption>}
                         </figure>
                       ))}
