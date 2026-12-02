@@ -28,10 +28,10 @@ Source page: https://store.steampowered.com/app/588650/Dead_Cells/
 Image source: https://cdn.cloudflare.steamstatic.com/steam/apps/588650/library_600x900_2x.jpg
 Local file: dead-cells.webp
 
-Turing Complete
-Source page: https://store.steampowered.com/app/1444480/Turing_Complete/
-Image source: https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1444480/bf109d83c8dfb406bb149423bc684fcbeedaeb8a/library_capsule_2x.jpg
-Local file: turing-complete.webp
+Slay the Spire 2 (retrieved 2026-12-02)
+Source page: https://store.steampowered.com/app/2868840/Slay_the_Spire_2/
+Image source: https://cdn.cloudflare.steamstatic.com/steam/apps/2868840/library_600x900_2x.jpg
+Local file: slay-the-spire-2.webp
 
 Hearthstone cover (provided by the site owner 2026-10-16)
 ---------------------------------------------------------

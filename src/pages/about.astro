@@ -1,11 +1,9 @@
 ---
 import AboutIdentityCard from '@/components/AboutIdentityCard.astro';
-import BackButton from '@/components/BackButton.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="关于我" bodyClass="about-page nav-content-page plain-page">
-  <BackButton href="/" label="返回主页" cornerAligned={true} />
   <main class="about-main container">
     <AboutIdentityCard />
   </main>

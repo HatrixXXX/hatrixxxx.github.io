@@ -1,5 +1,4 @@
 ---
-import BackButton from '@/components/BackButton.astro';
 import ToolCubeDemo from '@/components/ToolCubeDemo.astro';
 import { SOFTWARE_TOOLS } from '@/data/software-tools';
 import perspective from '@/config/toolbox-perspective.json';
@@ -11,7 +10,6 @@ const opening = (layout: typeof perspective.landscape) => `polygon(${layout.open
 ---
 
 <BaseLayout title="工具箱" description={description} bodyClass="software-page nav-content-page plain-page">
-  <BackButton href="/" label="返回主页" cornerAligned={true} />
 
   <main class="toolbox-main container" aria-label="工具箱">
     <div class="tool-deck" data-tool-deck style={`--tool-opening-landscape: ${opening(perspective.landscape)}; --tool-opening-portrait: ${opening(perspective.portrait)}`}>

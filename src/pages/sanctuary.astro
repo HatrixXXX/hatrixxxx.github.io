@@ -1,7 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
 import PostList from '@/components/PostList.astro';
-import BackButton from '@/components/BackButton.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { sortSanctuary } from '@/lib/sanctuary';
 
@@ -9,7 +8,6 @@ const sanctuary = sortSanctuary(await getCollection('sanctuary'));
 ---
 
 <BaseLayout title="秘境" bodyClass="sanctuary-page plain-page">
-  <BackButton href="/" label="返回主页" cornerAligned={true} />
   <main class="blog-main">
     {sanctuary.length > 0 ? <PostList sanctuary={sanctuary} /> : <p class="empty-state">暂无秘境文章。</p>}
   </main>

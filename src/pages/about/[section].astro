@@ -2,7 +2,6 @@
 import EmptyState from '@/components/EmptyState.astro';
 import ProfileSidebar from '@/components/ProfileSidebar.astro';
 import SidebarStack from '@/components/SidebarStack.astro';
-import BackButton from '@/components/BackButton.astro';
 import { ABOUT_SECTION_LINKS } from '@/config/navigation';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 
@@ -20,7 +19,6 @@ const { section } = Astro.props;
   title={section.label}
   bodyClass="plain-page"
 >
-  <BackButton href="/" label="返回主页" />
   <main class="about-section container about-section--with-sidebar">
     <div class="about-content">
       <EmptyState title="内容还在整理" description="整理好后会更新到这个页面。" />

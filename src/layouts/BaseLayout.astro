@@ -91,13 +91,13 @@ const showSakanaCharacters = isAboutPage;
         const root = document.documentElement;
         if (root.dataset.pageLoader === 'disabled') return;
         if (root.dataset.pageKind !== 'home') root.dataset.pageBackground = 'loading';
-        root.dataset.initialPageLoaderStartedAt = String(Date.now());
         root.dataset.initialPageLoader = 'visible';
         window.setTimeout(() => {
           if (root.dataset.initialPageLoader === 'visible') {
             root.dataset.initialPageLoader = 'expired';
+            delete root.dataset.pageBackground;
           }
-        }, root.dataset.pageKind === 'home' ? 30_000 : 8_000);
+        }, 2500);
       })();
     </script>
     <meta charset="UTF-8" />

@@ -1,7 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
 import PostList from '@/components/PostList.astro';
-import BackButton from '@/components/BackButton.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { sortPosts } from '@/lib/content';
 
@@ -9,7 +8,6 @@ const posts = sortPosts(await getCollection('posts'));
 ---
 
 <BaseLayout title="博客文章" bodyClass="blog-page plain-page">
-  <BackButton href="/" label="返回主页" cornerAligned={true} />
   <main class="blog-main">
     <PostList posts={posts} />
   </main>

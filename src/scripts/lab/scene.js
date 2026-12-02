@@ -1,5 +1,5 @@
 import './engine.js';
-function mountLabScene() {
+export function mountLabScene() {
   'use strict';
   const T=window.Lab3D,canvas=document.querySelector('#scene'),host=document.querySelector('#lab-scene');
   if(!T||!canvas||!host||canvas.dataset.mounted)return;canvas.dataset.mounted='true';
@@ -299,5 +299,3 @@ function mountLabScene() {
   function destroy(){if(disposed)return;disposed=true;delete canvas.dataset.mounted;cancelAnimationFrame(raf);controls.dispose();resizeObserver.disconnect();reduceQuery.removeEventListener('change',onMotion);document.removeEventListener('visibilitychange',onVisibility);scene.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});textures.forEach(t=>t.dispose());renderer.dispose()}
   document.addEventListener('astro:before-swap',destroy,{once:true});resize();wake();
 }
-mountLabScene();
-document.addEventListener('astro:page-load', mountLabScene);

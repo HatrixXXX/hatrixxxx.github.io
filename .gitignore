@@ -19,6 +19,7 @@ reports/
 # Agent work files
 tmp/
 /.codex-tmp/
+/.codex-cache/
 /.tmp/
 .superpowers/
 .worktrees/

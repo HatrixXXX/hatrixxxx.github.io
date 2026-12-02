@@ -2,11 +2,11 @@
 interface Props {
   href: string;
   label: string;
-  belowHeader?: boolean;
+  belowHeader: true;
   cornerAligned?: boolean;
 }
 
-const { href, label, belowHeader = false, cornerAligned = false } = Astro.props;
+const { href, label, belowHeader, cornerAligned = false } = Astro.props;
 ---
 
 <a class:list={['back-button', { 'back-button--below-header': belowHeader, 'back-button--corner-aligned': cornerAligned }]} href={href} aria-label={label} data-back-button>
@@ -20,7 +20,7 @@ const { href, label, belowHeader = false, cornerAligned = false } = Astro.props;
     --back-button-offset-y: 0;
     position: fixed;
     z-index: 30;
-    top: 8px;
+    top: calc(var(--header-height, 60px) + 16px);
     left: 16px;
     display: grid;
     width: 2.75rem;
@@ -91,27 +91,6 @@ const { href, label, belowHeader = false, cornerAligned = false } = Astro.props;
 
   .back-button.back-button--corner-aligned {
     --back-button-offset-y: 0;
-  }
-
-  @media (max-width: 768px) {
-    .back-button {
-      --back-button-offset-y: 0;
-      top: 8px;
-      left: 16px;
-      width: 2.75rem;
-      height: 2.75rem;
-    }
-  }
-
-  @media (max-width: 1199px) {
-    .back-button.back-button--below-header {
-      --back-button-offset-y: 0;
-    }
-
-    .back-button.back-button--corner-aligned {
-      top: 8px;
-      left: 16px;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {

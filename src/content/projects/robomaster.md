@@ -15,8 +15,8 @@ gallery:
     alt: 赛场上并排运动的步兵机器人
   - src: /assets/project-images/robomaster-05.webp
     alt: 实验室中的 RoboMaster 步兵机器人
-  - src: /assets/project-images/robomaster-06.webp
+  - src: /assets/project-images/robomaster-06-display-v1.mp4
     alt: RoboMaster 步兵机器人在赛场上运动的动图
-  - src: /assets/project-images/robomaster-07.webp
+  - src: /assets/project-images/robomaster-07-display-v1.mp4
     alt: RoboMaster 步兵机器人比赛过程的动图
 ---

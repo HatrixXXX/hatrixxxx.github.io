@@ -23,9 +23,9 @@ const compactJarSpecimenIds = new Set([
 ]);
 const jarImageFor = (project: CollectionEntry<'projects'>) =>
   jarSpecimenIds.has(project.id) ? `/assets/project-jar-specimens/${project.id}-display-v1.webp` : project.data.cover;
-const motionSources = new Set([
-  '/assets/project-images/robomaster-06.webp',
-  '/assets/project-images/robomaster-07.webp'
+const motionSources = new Map([
+  ['/assets/project-images/robomaster-06-display-v1.mp4', '/assets/project-images/robomaster-06-poster-v1.webp'],
+  ['/assets/project-images/robomaster-07-display-v1.mp4', '/assets/project-images/robomaster-07-poster-v1.webp']
 ]);
 ---
 
@@ -86,8 +86,8 @@ const motionSources = new Set([
                         <figure class="showcase-carousel-slide" data-carousel-slide>
                           {motionSources.has(photo.src) ? (
                             <video
-                              data-project-src={photo.src.replace('.webp', '-display-v1.mp4')}
-                              data-project-poster={photo.src.replace('.webp', '-poster-v1.webp')}
+                              data-project-src={photo.src}
+                              data-project-poster={motionSources.get(photo.src)}
                               aria-label={photo.alt}
                               width="720" height="405" muted loop playsinline preload="none"
                             />

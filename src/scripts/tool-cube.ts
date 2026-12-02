@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { animate } from 'animejs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { TrackballControls } from 'three/addons/controls/TrackballControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import perspective from '@/config/toolbox-perspective.json';
@@ -375,7 +376,13 @@ export function mountToolCube(root: HTMLElement): () => void {
   ];
 
   const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
   const textureLoader = new THREE.TextureLoader();
+  loader.register((parser) => {
+    // Embedded textures use blob URLs, allowed by the site's img-src policy.
+    parser.textureLoader = textureLoader;
+    return { name: 'ToolboxTextureLoader' };
+  });
   const disposeModel = (model: THREE.Group) => model.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
     object.geometry.dispose();
@@ -747,7 +754,7 @@ export function mountToolCube(root: HTMLElement): () => void {
     controls.enabled = false;
     controls.reset();
     group.visible = true;
-    document.querySelector<HTMLElement>('[data-back-button]')?.focus({ preventScroll: true });
+    triggers[cubes.indexOf(inspectedCube!)]?.focus({ preventScroll: true });
     setPreviewPose();
     renderer.domElement.style.removeProperty('opacity');
     preview.append(renderer.domElement);

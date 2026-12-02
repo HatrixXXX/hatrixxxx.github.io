@@ -1,13 +1,11 @@
 export type ReadinessImage = EventTarget & {
   complete: boolean;
   naturalWidth: number;
-  loading: string;
   decode(): Promise<void>;
 };
 
 function waitForLoad(image: ReadinessImage, signal: AbortSignal): Promise<boolean> {
   if (signal.aborted) return Promise.resolve(false);
-  image.loading = 'eager';
   if (image.complete) return Promise.resolve(image.naturalWidth > 0);
 
   return new Promise((resolve) => {
