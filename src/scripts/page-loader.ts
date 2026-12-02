@@ -1,4 +1,4 @@
-import { waitForImageSource } from '@/lib/image-readiness';
+import { waitForImages, waitForImageSource } from '@/lib/image-readiness';
 import { animate, createTimeline, cubicBezier, waapi } from 'animejs';
 
 /**
@@ -25,11 +25,16 @@ import { animate, createTimeline, cubicBezier, waapi } from 'animejs';
  * 硬导航:
  *   astro:page-load → showLoader() + 快速跑满 → complete()
  *
- * 所有页面只等待字体和背景解码，最多 1200ms 后释放遮罩。
+ * Blog pages use the 1200ms font/background gate; other pages wait for full artwork.
+ * Full gates are capped at 15s, or 20s for home, including initial bootstrap time.
  */
 
 const SHUTTER_CLOSE_FALLBACK_MS = 540;
 const PAGE_READINESS_CAP_MS = 1200;
+const PAGE_READINESS_FAILURE_MS = 15_000;
+const HOME_READINESS_FAILURE_MS = 20_000;
+const HOME_DEADLINE_MS = 8_000;
+const TOOLBOX_READINESS_TIMEOUT_MS = 12_000;
 
 /** 判断目标是否是应该显示加载页的同源 HTML 页面 */
 function isSameOriginPage(url: URL): boolean {
@@ -74,6 +79,7 @@ interface State {
   arcs:     SVGCircleElement[];
   numEl:    HTMLElement | null;
   mode:     'initial' | 'transition';
+  startedAt: number;
   progress: number;
   progressMotion?: ReturnType<typeof animate>;
   shutterMotion?: ReturnType<typeof createTimeline>;
@@ -89,6 +95,9 @@ function buildState(el: HTMLElement, mode: State['mode']): State {
     arcs:  Array.from(el.querySelectorAll<SVGCircleElement>('.pl-arc')),
     numEl: el.querySelector<HTMLElement>('.pl-pct-num'),
     mode,
+    startedAt: mode === 'initial'
+      ? Number(document.documentElement.dataset.initialPageLoaderStartedAt) || Date.now()
+      : Date.now(),
     progress: 0, finished: false,
   };
 }
@@ -207,6 +216,7 @@ function complete(s: State): void {
     s.cleanup = undefined;
     activeLoader = null;
     delete document.documentElement.dataset.initialPageLoader;
+    delete document.documentElement.dataset.initialPageLoaderStartedAt;
     s.el.classList.remove('pl-visible', 'pl-done', 'pl-transition', 'pl-closed');
     s.el.innerHTML = '';
   };
@@ -238,6 +248,7 @@ function complete(s: State): void {
 // ── Background/font gate and progressive images ─────────────────────────────
 
 let pending: State | null = null;
+let initialPageBootstrapped = false;
 let cancelReadiness: (() => void) | undefined;
 let cancelImageReveal: (() => void) | undefined;
 
@@ -247,6 +258,193 @@ function waitForBackground(isHome: boolean): Promise<boolean> {
   const src = value.replace(/^url\(["']?/, '').replace(/["']?\)$/, '').trim();
   if (!src) return Promise.resolve(false);
   return waitForImageSource(new URL(src, location.href).href);
+}
+
+function waitForState(
+  element: HTMLElement | null,
+  key: string,
+  terminal: readonly string[],
+  eventName: string,
+  signal: AbortSignal,
+): Promise<void> {
+  if (!element || signal.aborted || terminal.includes(element.dataset[key] ?? '')) return Promise.resolve();
+  return new Promise((resolve) => {
+    const finish = () => {
+      if (!signal.aborted && !terminal.includes(element.dataset[key] ?? '')) return;
+      document.removeEventListener(eventName, finish);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    document.addEventListener(eventName, finish);
+    signal.addEventListener('abort', finish, { once: true });
+    finish();
+  });
+}
+
+function isInFirstView(element: HTMLElement): boolean {
+  const rect = element.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0 || getComputedStyle(element).visibility !== 'visible') return false;
+  let left = Math.max(0, rect.left);
+  let top = Math.max(0, rect.top);
+  let right = Math.min(window.innerWidth, rect.right);
+  let bottom = Math.min(window.innerHeight, rect.bottom);
+  for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    const style = getComputedStyle(parent);
+    const clipsX = /hidden|clip|scroll|auto/.test(style.overflowX);
+    const clipsY = /hidden|clip|scroll|auto/.test(style.overflowY);
+    if (clipsX || clipsY) {
+      const bounds = parent.getBoundingClientRect();
+      if (clipsX) { left = Math.max(left, bounds.left); right = Math.min(right, bounds.right); }
+      if (clipsY) { top = Math.max(top, bounds.top); bottom = Math.min(bottom, bounds.bottom); }
+    }
+    if (right <= left || bottom <= top) return false;
+  }
+  return right > left && bottom > top;
+}
+
+// Only components with raster CSS artwork participate. Text nodes, navigation,
+// article paragraphs and the loader itself never need a computed-style sweep.
+const ARTWORK_SELECTORS = [
+  '.tile-texture', '.post-card', '.post-card-clamp',
+  '.favorites-machine', '.favorites-machine__frame', '.favorites-reel__item',
+  '.favorites-reel__paddle-plate', '.favorites-reel__paddle-screw',
+  '.favorites-readout', '.favorites-random',
+  '[data-unlock-form]', '[data-unlock-form] input', '[data-unlock-form] button',
+  '.guestbook-shell', '.post-comments-shell', '.entry-branch', '.empty-branch',
+  '.snippet-card', '.showcase-info-card', '.tool-deck__outline', '.sakana-character',
+].join(',');
+
+async function waitForPageArtwork(signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return;
+  const images = [...document.images].filter((image) =>
+    !image.closest('[data-char-rig], [data-character-fallback], [data-twikoo-comments]') &&
+    !(image.loading === 'lazy' && image.closest('.prose')) &&
+    isInFirstView(image));
+  images.forEach((image) => { image.loading = 'eager'; });
+  const backgrounds = new Set<string>();
+  for (const element of document.querySelectorAll<HTMLElement>(ARTWORK_SELECTORS)) {
+    if (!isInFirstView(element)) continue;
+    for (const pseudo of [null, '::before', '::after']) {
+      const style = getComputedStyle(element, pseudo);
+      const value = `${style.backgroundImage} ${style.borderImageSource} ${style.maskImage}`;
+      for (const match of value.matchAll(/url\((?:"([^"]*)"|'([^']*)'|([^)]*))\)/g)) {
+        const src = (match[1] ?? match[2] ?? match[3]).trim();
+        if (src && !src.startsWith('data:')) backgrounds.add(new URL(src, location.href).href);
+      }
+    }
+  }
+  const artwork = Promise.all([
+    waitForImages(images, undefined, signal),
+    ...[...backgrounds].map(waitForImageSource),
+  ]);
+  let cancel!: () => void;
+  const canceled = new Promise<void>((resolve) => { cancel = resolve; });
+  signal.addEventListener('abort', cancel, { once: true });
+  try { await Promise.race([artwork, canceled]); }
+  finally { signal.removeEventListener('abort', cancel); }
+}
+
+const portalArtworkPromises = new WeakMap<HTMLElement, Promise<void>>();
+
+function waitForPortalArtwork(): Promise<void> {
+  const portal = document.querySelector<HTMLElement>('[data-friend-portal]');
+  if (!portal) return Promise.resolve();
+  const existing = portalArtworkPromises.get(portal);
+  if (existing) return existing;
+  const promise = (async () => {
+    const images = [...portal.querySelectorAll<HTMLImageElement>('img')];
+    await Promise.all(images.map(async (image) => {
+      try {
+        await image.decode();
+      } catch {
+        if (!image.isConnected) return;
+        const retry = new URL(image.currentSrc || image.src, location.href);
+        retry.searchParams.set('retry', String(Date.now()));
+        image.src = retry.href;
+        try { await image.decode(); } catch { /* Show an error after both attempts fail. */ }
+      }
+    }));
+    if (images.every((image) => image.naturalWidth > 0) || !portal.isConnected) return;
+    portal.dataset.state = 'blocked';
+    const message = '传送门图片加载失败，请刷新页面重试';
+    const hint = portal.querySelector<HTMLElement>('[data-portal-hint]');
+    const status = document.querySelector<HTMLElement>('[data-portal-status]');
+    if (hint) hint.textContent = message;
+    if (status) status.textContent = message;
+  })();
+  portalArtworkPromises.set(portal, promise);
+  return promise;
+}
+
+function waitForLabScene(signal: AbortSignal): Promise<void> {
+  if (location.pathname !== '/playground/') return Promise.resolve();
+  const canvas = document.querySelector<HTMLCanvasElement>('#scene');
+  if (!canvas || canvas.dataset.ready === 'true' || signal.aborted) return Promise.resolve();
+  return new Promise((resolve) => {
+    const observer = new MutationObserver(() => {
+      if (canvas.dataset.ready !== 'true') return;
+      finish();
+    });
+    const finish = () => {
+      observer.disconnect();
+      window.clearTimeout(timeout);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    const timeout = window.setTimeout(finish, 8_000);
+    signal.addEventListener('abort', finish, { once: true });
+    observer.observe(canvas, { attributes: true, attributeFilter: ['data-ready'] });
+  });
+}
+
+function waitForToolboxCubes(signal: AbortSignal): Promise<void> {
+  if (!document.body.classList.contains('software-page')) return Promise.resolve();
+  const root = document.querySelector<HTMLElement>('[data-tool-cube]');
+  if (!root || !isInFirstView(root) || signal.aborted) return Promise.resolve();
+  const settled = () => root.dataset.cubeReady !== undefined
+    || root.dataset.cubeError !== undefined
+    || root.dataset.cubeUnavailable !== undefined;
+  if (settled()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const observer = new MutationObserver(() => { if (settled()) finish(); });
+    const finish = () => {
+      observer.disconnect();
+      window.clearTimeout(timeout);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    const timeout = window.setTimeout(finish, TOOLBOX_READINESS_TIMEOUT_MS);
+    signal.addEventListener('abort', finish, { once: true });
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ['data-cube-ready', 'data-cube-error', 'data-cube-unavailable']
+    });
+    if (settled() || signal.aborted) finish();
+  });
+}
+
+function waitForProtectedGate(signal: AbortSignal): Promise<void> {
+  const gate = document.querySelector<HTMLElement>('[data-protected-gate]');
+  if (!gate) return Promise.resolve();
+  const key = gate.querySelector<HTMLInputElement>('input[name="key"]');
+  const status = gate.querySelector<HTMLElement>('[data-unlock-status]');
+  const settled = () => gate.dataset.protectedState === 'ready'
+    || key?.disabled === false
+    || Boolean(status?.textContent && status.textContent !== '正在验证…');
+  if (settled()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const observer = new MutationObserver(() => { if (settled()) finish(); });
+    const finish = () => {
+      observer.disconnect();
+      window.clearTimeout(timeout);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    const timeout = window.setTimeout(finish, 10_000);
+    signal.addEventListener('abort', finish, { once: true });
+    observer.observe(gate, { attributes: true, childList: true, characterData: true, subtree: true });
+    if (settled() || signal.aborted) finish();
+  });
 }
 
 function revealPendingImages(): void {
@@ -302,7 +500,7 @@ function revealPendingImages(): void {
   if (!cleanups.size) cancel();
 }
 
-function waitForPageReady(s: State, background: Promise<boolean>): void {
+function waitForFastPageReady(s: State, background: Promise<boolean>): void {
   cancelReadiness?.();
   let settled = false;
   let progressTimer = 0;
@@ -329,6 +527,87 @@ function waitForPageReady(s: State, background: Promise<boolean>): void {
     fakeProgress(s, 100, 100);
     progressTimer = window.setTimeout(finish, 100);
   });
+}
+
+function waitForFullPageReady(s: State, background: Promise<boolean>): void {
+  cancelReadiness?.();
+  const isHome = document.documentElement.dataset.pageKind === 'home';
+  const rig = isHome ? document.querySelector<HTMLElement>('[data-char-rig]') : null;
+  const fallback = isHome ? document.querySelector<HTMLImageElement>('[data-character-fallback]') : null;
+  const player = isHome ? document.querySelector<HTMLElement>('[data-music-player]') : null;
+  if (fallback) fallback.loading = 'eager';
+  const controller = new AbortController();
+  let settled = false;
+  let accessoryTimer = 0;
+  const cancel = () => {
+    settled = true;
+    window.clearTimeout(deadline);
+    window.clearTimeout(accessoryTimer);
+    controller.abort();
+    if (cancelReadiness === cancel) cancelReadiness = undefined;
+  };
+  const finish = () => {
+    if (settled) return;
+    cancel();
+    if (activeLoader !== s) return;
+    delete document.documentElement.dataset.pageBackground;
+    complete(s);
+  };
+  const elapsed = Math.max(0, Date.now() - s.startedAt);
+  const cap = isHome ? HOME_READINESS_FAILURE_MS : PAGE_READINESS_FAILURE_MS;
+  const deadline = window.setTimeout(() => {
+    // A stalled home request must never expose a partially loaded rig.
+    if (rig && rig.dataset.characterState !== 'ready') {
+      rig.dataset.characterState = 'error';
+      document.dispatchEvent(new CustomEvent('hatrix:character-state', { detail: { state: 'error' } }));
+    }
+    finish();
+  }, Math.max(0, cap - elapsed));
+  cancelReadiness = cancel;
+  fakeProgress(s, 85, 2400);
+  const accessoryDeadline = isHome ? new Promise<void>((resolve) => {
+    accessoryTimer = window.setTimeout(resolve, Math.max(0, HOME_DEADLINE_MS - elapsed));
+  }) : Promise.resolve();
+  const portalArtwork = document.body.classList.contains('friends-page')
+    ? waitForPortalArtwork()
+    : Promise.resolve();
+  const gate = document.querySelector<HTMLElement>('[data-protected-gate]');
+  const gateWasLocked = gate && gate.dataset.protectedState !== 'ready';
+  const gateReady = waitForProtectedGate(controller.signal).then(async () => {
+    // Automatic unlocking inserts a different first screen. Wait for that artwork
+    // without serializing every ordinary page behind all scene dependencies.
+    if (gateWasLocked && gate.isConnected && gate.dataset.protectedState === 'ready') {
+      await waitForPageArtwork(controller.signal);
+    }
+  });
+  const characterReady = !isHome ? Promise.resolve() : rig?.dataset.characterState === 'ready'
+    ? Promise.resolve()
+    : fallback
+      ? Promise.race([
+          waitForImages([fallback], undefined, controller.signal),
+          waitForState(rig, 'characterState', ['ready'], 'hatrix:character-state', controller.signal),
+        ])
+      : waitForState(rig, 'characterState', ['ready', 'error'], 'hatrix:character-state', controller.signal);
+
+  void Promise.all([
+    background,
+    portalArtwork,
+    document.fonts.ready.catch(() => undefined),
+    waitForPageArtwork(controller.signal),
+    waitForLabScene(controller.signal),
+    waitForToolboxCubes(controller.signal),
+    gateReady,
+    characterReady,
+    Promise.race([
+      waitForState(player, 'layoutState', ['ready'], 'hatrix:player-layout-ready', controller.signal),
+      accessoryDeadline,
+    ]),
+  ]).then(finish);
+}
+
+function waitForPageReady(s: State, background: Promise<boolean>): void {
+  if (document.documentElement.dataset.loaderGate === 'fast') waitForFastPageReady(s, background);
+  else waitForFullPageReady(s, background);
 }
 
 /** 从 bfcache 恢复旧文档时清理已离开的导航。 */
@@ -378,6 +657,7 @@ document.addEventListener('astro:before-swap', (raw) => {
   if (next?.body.style.getPropertyValue('--page-bg-image')) {
     next.documentElement.dataset.pageBackground = 'loading';
   }
+  initialPageBootstrapped = false;
   cancelReadiness?.();
   cancelImageReveal?.();
   if (!pending && activeLoader) complete(activeLoader);
@@ -409,21 +689,42 @@ function onPageLoad(): void {
   // A late client module must not cover a page already released by the head safety net.
   if (document.documentElement.dataset.initialPageLoader === 'expired') {
     delete document.documentElement.dataset.initialPageLoader;
+    delete document.documentElement.dataset.initialPageLoaderStartedAt;
     delete document.documentElement.dataset.pageBackground;
-    revealPendingImages();
+    if (document.documentElement.dataset.loaderGate === 'fast') revealPendingImages();
     return;
   }
 
   if (document.documentElement.dataset.initialPageLoader !== 'visible') {
     delete document.documentElement.dataset.pageBackground;
-    revealPendingImages();
+    if (document.documentElement.dataset.loaderGate === 'fast') revealPendingImages();
     return;
   }
   const s = showLoader();
   if (s) waitForPageReady(s, background);
 }
 
-document.addEventListener('astro:page-load', onPageLoad);
+function bootstrapInitialPage(): void {
+  const root = document.documentElement;
+  if (root.dataset.pageKind !== 'home' && root.dataset.loaderGate !== 'fast') return;
+  initialPageBootstrapped = true;
+  onPageLoad();
+}
+
+// Astro's initial page-load waits for window load, including remote prose images.
+// Start the home/fast gates from parsed markup, as the original home gate did.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootstrapInitialPage, { once: true });
+} else {
+  bootstrapInitialPage();
+}
+document.addEventListener('astro:page-load', () => {
+  if (initialPageBootstrapped) {
+    initialPageBootstrapped = false;
+    return;
+  }
+  onPageLoad();
+});
 
 // ── 切换标签页时保留导航状态 ──────────────────────────────────────────────
 

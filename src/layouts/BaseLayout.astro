@@ -32,6 +32,7 @@ interface Props {
   noindex?: boolean;
   locked?: boolean;
   pageKind?: 'default' | 'home';
+  loaderGate?: 'fast' | 'full';
   showFooter?: boolean;
   showPageLoader?: boolean;
   siteFooterStats?: {
@@ -51,6 +52,7 @@ const {
   noindex = false,
   locked = false,
   pageKind = 'default',
+  loaderGate,
   showFooter = false,
   showPageLoader = true,
   siteFooterStats
@@ -66,6 +68,10 @@ const defaultFooterStats = {
 const footerStats = siteFooterStats ?? defaultFooterStats;
 
 const isHome = pageKind === 'home';
+const pathname = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const isBlogPage = pathname === '/blogs' || pathname.startsWith('/blogs/')
+  || pathname.startsWith('/posts/') || pathname === '/archives' || /^\/page\/\d+$/.test(pathname);
+const pageLoaderGate = loaderGate ?? (isBlogPage ? 'fast' : 'full');
 const pageBackgroundSrc = '/assets/backgrounds/background.webp';
 const pageBgStyle = !isHome ? `--page-bg-image: url("${pageBackgroundSrc}")` : undefined;
 const isAboutPage = Astro.url.pathname === '/about' || Astro.url.pathname.startsWith('/about/');
@@ -78,7 +84,7 @@ const showSakanaCharacters = isAboutPage;
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-page-kind={isHome ? 'home' : undefined} data-page-loader={showPageLoader ? undefined : 'disabled'} transition:animate="none">
+<html lang="zh-CN" data-page-kind={isHome ? 'home' : undefined} data-loader-gate={pageLoaderGate} data-page-loader={showPageLoader ? undefined : 'disabled'} transition:animate="none">
   <head>
     {
       import.meta.env.PROD && (
@@ -91,13 +97,14 @@ const showSakanaCharacters = isAboutPage;
         const root = document.documentElement;
         if (root.dataset.pageLoader === 'disabled') return;
         if (root.dataset.pageKind !== 'home') root.dataset.pageBackground = 'loading';
+        root.dataset.initialPageLoaderStartedAt = String(Date.now());
         root.dataset.initialPageLoader = 'visible';
         window.setTimeout(() => {
           if (root.dataset.initialPageLoader === 'visible') {
             root.dataset.initialPageLoader = 'expired';
             delete root.dataset.pageBackground;
           }
-        }, 2500);
+        }, root.dataset.loaderGate === 'fast' ? 2500 : root.dataset.pageKind === 'home' ? 21_000 : 16_000);
       })();
     </script>
     <meta charset="UTF-8" />
