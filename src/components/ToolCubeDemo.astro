@@ -46,32 +46,20 @@ const tool = tools[0];
 
 <script>
   let cleanup: (() => void) | undefined;
-  let observer: IntersectionObserver | undefined;
 
   function scheduleToolCube() {
     const root = document.querySelector<HTMLElement>('[data-tool-cube]');
     if (!root || root.dataset.cubeScheduled !== undefined) return;
     root.dataset.cubeScheduled = '';
     const start = async () => {
-      observer?.disconnect();
-      observer = undefined;
       const { mountToolCube } = await import('@/scripts/tool-cube');
       if (root.isConnected) cleanup = mountToolCube(root);
     };
-    if ('IntersectionObserver' in window) {
-      observer = new IntersectionObserver((entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) void start();
-      }, { rootMargin: '160px' });
-      observer.observe(root);
-    } else {
-      void start();
-    }
+    void start();
   }
 
   document.addEventListener('astro:page-load', scheduleToolCube);
   document.addEventListener('astro:before-swap', () => {
-    observer?.disconnect();
-    observer = undefined;
     cleanup?.();
     cleanup = undefined;
   });

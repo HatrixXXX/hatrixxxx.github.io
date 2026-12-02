@@ -185,12 +185,22 @@ async function prepareGateContent(
   const template = document.createElement('template');
   template.innerHTML = html;
   const urls: string[] = [];
+  let discarded = false;
   try {
-    for (const image of template.content.querySelectorAll<HTMLImageElement>('img[data-protected-src]')) {
-      urls.push(await decryptProtectedImage(image, key));
+    const images = template.content.querySelectorAll<HTMLImageElement>('img[data-protected-src]');
+    await Promise.all(Array.from(images, async (image) => {
+      const url = await decryptProtectedImage(image, key);
+      // Other decryptions can still complete after Promise.all rejects.
+      if (discarded) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      urls.push(url);
       assertCurrentPage(gate, generation);
-    }
+    }));
+    assertCurrentPage(gate, generation);
   } catch (error) {
+    discarded = true;
     urls.forEach((url) => URL.revokeObjectURL(url));
     throw error;
   }

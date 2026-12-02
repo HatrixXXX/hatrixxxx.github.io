@@ -51,7 +51,7 @@ async function main(): Promise<void> {
       const bounds = parts[name]!;
       await sharp(join(sourceRoot, file))
         .extract({ left: bounds.x, top: bounds.y, width: bounds.width, height: bounds.height })
-        .webp({ lossless: true, effort: 6 })
+        .webp({ quality: 85, alphaQuality: 100, effort: 6 })
         .toFile(join(stagingRoot, `${name}.webp`));
     }
     await writeFile(join(stagingRoot, 'character-parts.ts'), source, 'utf8');

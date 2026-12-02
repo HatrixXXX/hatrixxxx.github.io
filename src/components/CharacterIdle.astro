@@ -24,46 +24,46 @@ const part = (name: CharacterPartName) => {
   <div class="char-canvas">
     <div class="bone-wrapper bone-hip" data-bone="hip">
       <div class="bone-wrapper coat-back-sway">
-        <img class="char-layer" data-part="coat_back_R" {...part('coat_back_R')} alt="" draggable="false" loading="lazy" decoding="async" />
-        <img class="char-layer" data-part="coat_back_center" {...part('coat_back_center')} alt="" draggable="false" loading="lazy" decoding="async" />
+        <img class="char-layer" data-part="coat_back_R" {...part('coat_back_R')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
+        <img class="char-layer" data-part="coat_back_center" {...part('coat_back_center')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
       </div>
-      <img class="char-layer pants-layer" data-part="pants_R" {...part('pants_R')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="high" />
-      <img class="char-layer pants-layer" data-part="pants_L" {...part('pants_L')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="high" />
+      <img class="char-layer pants-layer" data-part="pants_R" {...part('pants_R')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
+      <img class="char-layer pants-layer" data-part="pants_L" {...part('pants_L')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
       <div class="bone-wrapper coat-front-sway">
-        <img class="char-layer" data-part="coat_front_purple" {...part('coat_front_purple')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="high" />
+        <img class="char-layer" data-part="coat_front_purple" {...part('coat_front_purple')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
       </div>
       <div class="bone-wrapper bone-spine" data-bone="spine">
-        <img class="char-layer" data-part="inner_cloth" {...part('inner_cloth')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="high" />
-        <img class="char-layer" data-part="torso_jacket" {...part('torso_jacket')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="high" />
-        <img class="char-layer" data-part="cable_upper" {...part('cable_upper')} alt="" draggable="false" loading="lazy" decoding="async" />
-        <img class="char-layer" data-part="harness_chest" {...part('harness_chest')} alt="" draggable="false" loading="lazy" decoding="async" />
+        <img class="char-layer" data-part="inner_cloth" {...part('inner_cloth')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
+        <img class="char-layer" data-part="torso_jacket" {...part('torso_jacket')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
+        <img class="char-layer" data-part="cable_upper" {...part('cable_upper')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
+        <img class="char-layer" data-part="harness_chest" {...part('harness_chest')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
         <div class="bone-wrapper bone-neck_base" data-bone="neck_base">
-          <img class="char-layer" data-part="neck" {...part('neck')} alt="" draggable="false" loading="lazy" decoding="async" />
+          <img class="char-layer" data-part="neck" {...part('neck')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
           <div class="bone-wrapper bone-head" data-bone="head">
-            <img class="char-layer" data-part="head" {...part('head')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="high" />
+            <img class="char-layer" data-part="head" {...part('head')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
           </div><!-- /bone:head -->
         </div><!-- /bone:neck_base -->
         <div class="bone-wrapper bone-shoulder_R" data-bone="shoulder_R">
           <div class="bone-wrapper bone-elbow_R" data-bone="elbow_R">
-            <img class="char-layer" data-part="sleeve_R" {...part('sleeve_R')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="high" />
+            <img class="char-layer" data-part="sleeve_R" {...part('sleeve_R')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
             <div class="bone-wrapper bone-wrist_R" data-bone="wrist_R">
-              <img class="char-layer" data-part="cuff_R" {...part('cuff_R')} alt="" draggable="false" loading="lazy" decoding="async" />
-              <img class="char-layer" data-part="gauntlet_R" {...part('gauntlet_R')} alt="" draggable="false" loading="lazy" decoding="async" />
+              <img class="char-layer" data-part="cuff_R" {...part('cuff_R')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
+              <img class="char-layer" data-part="gauntlet_R" {...part('gauntlet_R')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
               <div class="bone-wrapper bone-hand_R" data-bone="hand_R">
-                <img class="char-layer" data-part="hand_R" {...part('hand_R')} alt="" draggable="false" loading="lazy" decoding="async" />
+                <img class="char-layer" data-part="hand_R" {...part('hand_R')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
               </div><!-- /bone:hand_R -->
             </div><!-- /bone:wrist_R -->
           </div><!-- /bone:elbow_R -->
         </div><!-- /bone:shoulder_R -->
         <div class="bone-wrapper bone-shoulder_L" data-bone="shoulder_L">
           <div class="bone-wrapper bone-elbow_L" data-bone="elbow_L">
-            <img class="char-layer" data-part="sleeve_L" {...part('sleeve_L')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="high" />
+            <img class="char-layer" data-part="sleeve_L" {...part('sleeve_L')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
             <div class="bone-wrapper bone-wrist_L" data-bone="wrist_L">
-              <img class="char-layer" data-part="forearm_L" {...part('forearm_L')} alt="" draggable="false" loading="lazy" decoding="async" />
-              <img class="char-layer" data-part="cuff_L" {...part('cuff_L')} alt="" draggable="false" loading="lazy" decoding="async" />
-              <img class="char-layer" data-part="cable_cuff_connector" {...part('cable_cuff_connector')} alt="" draggable="false" loading="lazy" decoding="async" />
+              <img class="char-layer" data-part="forearm_L" {...part('forearm_L')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
+              <img class="char-layer" data-part="cuff_L" {...part('cuff_L')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
+              <img class="char-layer" data-part="cable_cuff_connector" {...part('cable_cuff_connector')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
               <div class="bone-wrapper bone-hand_L" data-bone="hand_L">
-                <img class="char-layer" data-part="hand_L" {...part('hand_L')} alt="" draggable="false" loading="lazy" decoding="async" />
+                <img class="char-layer" data-part="hand_L" {...part('hand_L')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
               </div><!-- /bone:hand_L -->
             </div><!-- /bone:wrist_L -->
           </div><!-- /bone:elbow_L -->
@@ -81,24 +81,22 @@ const part = (name: CharacterPartName) => {
           </div><!-- /bone:ankle_L -->
         </div><!-- /bone:knee_L -->
       </div><!-- /bone:thigh_L -->
-      <img class="char-layer leg-device-layer" data-part="leg_device_R" {...part('leg_device_R')} alt="" draggable="false" loading="lazy" decoding="async" />
-      <img class="char-layer leg-device-layer" data-part="leg_device_L" {...part('leg_device_L')} alt="" draggable="false" loading="lazy" decoding="async" />
+      <img class="char-layer leg-device-layer" data-part="leg_device_R" {...part('leg_device_R')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
+      <img class="char-layer leg-device-layer" data-part="leg_device_L" {...part('leg_device_L')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
       <div class="bone-wrapper coat-front-white-sway">
-        <img class="char-layer" data-part="coat_front_white" {...part('coat_front_white')} alt="" draggable="false" loading="lazy" decoding="async" />
-        <img class="char-layer" data-part="waist_device_inner" {...part('waist_device_inner')} alt="" draggable="false" loading="lazy" decoding="async" />
-        <img class="char-layer" data-part="waist_device_outer" {...part('waist_device_outer')} alt="" draggable="false" loading="lazy" decoding="async" />
-        <img class="char-layer" data-part="cable_waist_connector" {...part('cable_waist_connector')} alt="" draggable="false" loading="lazy" decoding="async" />
+        <img class="char-layer" data-part="coat_front_white" {...part('coat_front_white')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
+        <img class="char-layer" data-part="waist_device_inner" {...part('waist_device_inner')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
+        <img class="char-layer" data-part="waist_device_outer" {...part('waist_device_outer')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
+        <img class="char-layer" data-part="cable_waist_connector" {...part('cable_waist_connector')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
       </div>
-      <img class="char-layer waist-layer" data-part="waist_belt" {...part('waist_belt')} alt="" draggable="false" loading="lazy" decoding="async" />
+      <img class="char-layer waist-layer" data-part="waist_belt" {...part('waist_belt')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
     </div><!-- /bone:hip -->
-    <img class="char-layer foot-layer" data-part="foot_R" {...part('foot_R')} alt="" draggable="false" loading="lazy" decoding="async" />
-    <img class="char-layer foot-layer" data-part="foot_L" {...part('foot_L')} alt="" draggable="false" loading="lazy" decoding="async" />
+    <img class="char-layer foot-layer" data-part="foot_R" {...part('foot_R')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
+    <img class="char-layer foot-layer" data-part="foot_L" {...part('foot_L')} alt="" draggable="false" loading="eager" decoding="async" fetchpriority="low" />
   </div>
 </div>
 
-<noscript>
-  <img class="char-static-fallback" data-character-fallback src="/assets/home/hatrix-character-v5-fallback.webp" width="714" height="1071" alt="" aria-hidden="true" draggable="false" loading="eager" />
-</noscript>
+<img class="char-static-fallback" data-character-fallback src="/assets/home/hatrix-character-v5-fallback.webp" width="714" height="1071" alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" fetchpriority="high" />
 
 <style>
   .char-rig-outer,
@@ -117,6 +115,7 @@ const part = (name: CharacterPartName) => {
     pointer-events: none; user-select: none;
   }
   .char-rig-outer[data-character-state='ready'] { visibility: visible; }
+  .char-rig-outer[data-character-state='ready'] ~ .char-static-fallback { display: none; }
   .char-rig-outer:not([data-character-state='ready']) .bone-wrapper {
     animation-play-state: paused;
   }

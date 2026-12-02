@@ -51,7 +51,7 @@ function initCharacterIdle(): void {
   if (!canvas) return;
   activeRig = rig;
 
-  const allGroups = Array.from(rig.querySelectorAll<HTMLElement>('.char-group'));
+  const allGroups = Array.from(rig.querySelectorAll<HTMLElement>('.bone-wrapper'));
   const cleanupFns: CleanupFn[] = [];
 
   const controller = new AbortController();
@@ -66,13 +66,18 @@ function initCharacterIdle(): void {
     allGroups.forEach((el) => { el.style.animationPlayState = ''; });
   }
 
-  document.addEventListener('visibilitychange', () => {
-    document.hidden ? pauseAnimations() : resumeAnimations();
-  }, { signal });
+  let isInView = true;
+  const syncAnimationState = () => {
+    if (document.hidden || !isInView) pauseAnimations();
+    else resumeAnimations();
+  };
+  document.addEventListener('visibilitychange', syncAnimationState, { signal });
+  if (document.hidden) pauseAnimations();
 
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
-      entry.isIntersecting ? resumeAnimations() : pauseAnimations();
+      isInView = entry.isIntersecting;
+      syncAnimationState();
     });
   }, { threshold: 0 });
   observer.observe(rig);

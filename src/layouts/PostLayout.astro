@@ -1,6 +1,6 @@
 ---
-import 'katex/dist/katex.min.css';
 import { getCollection } from 'astro:content';
+import KaTeXStyles from '@/components/KaTeXStyles.astro';
 import TwikooComments from '@/components/TwikooComments.astro';
 import BackButton from '@/components/BackButton.astro';
 import BackToTop from '@/components/BackToTop.astro';
@@ -30,6 +30,7 @@ interface Props {
 }
 
 const { post, headings, adjacent } = Astro.props;
+const hasMath = /\$\$|(?<!\\)\$[^$\r\n]+?\$|\\\(|\\\[|^[ \t]*(?:`{3,}|~{3,})[ \t]*math(?:\s|$)/m.test(post.body ?? '');
 const canonicalPath = postPath(post.data.legacySlug);
 const previousSlug = previousPostSlugs[post.data.legacySlug];
 const commentPath = previousSlug ? encodeURI(postPath(previousSlug)) : Astro.url.pathname;
@@ -52,6 +53,7 @@ const stats = buildSiteStats(posts);
     runningDuration: formatRunningDurationAt(new Date())
   }}
 >
+  <Fragment slot="head">{hasMath && <KaTeXStyles />}</Fragment>
   <BackButton href="/blogs/" label="返回博客文章" belowHeader={true} cornerAligned={true} />
   <article data-post>
     <div class="post-intro container">

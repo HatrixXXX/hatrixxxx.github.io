@@ -3,14 +3,16 @@ import { basename, extname, join, resolve } from 'node:path';
 import sharp from 'sharp';
 
 // Run with: corepack pnpm exec tsx scripts/optimize-ui-assets.ts
+// Pass group names (e.g. home cursors) to generate only those groups.
 // Keep source artwork intact; runtime files have a separate cache-safe name.
 const assetsRoot = resolve('public/assets');
 const suffix = '-display-v1.webp';
-type Asset = { path: string; group: string; maxWidth?: number; maxHeight?: number };
+const selectedGroups = new Set(process.argv.slice(2));
+type Asset = { path: string; group: string; maxWidth?: number; maxHeight?: number; quality?: number; format?: 'png' };
 
 function icoPixels(input: Buffer): { data: Buffer; width: number; height: number } {
-  if (input.length < 6 || input.readUInt16LE(0) !== 0 || input.readUInt16LE(2) !== 1) {
-    throw new Error('Expected an ICO file');
+  if (input.length < 6 || input.readUInt16LE(0) !== 0 || ![1, 2].includes(input.readUInt16LE(2))) {
+    throw new Error('Expected an ICO or CUR file');
   }
   const count = input.readUInt16LE(4);
   if (!count || input.length < 6 + count * 16) throw new Error('Invalid ICO directory');
@@ -52,7 +54,18 @@ function icoPixels(input: Buffer): { data: Buffer; width: number; height: number
   return { data, width, height };
 }
 
+const [coverPng, coverWebp] = await Promise.all([
+  sharp(join(assetsRoot, 'home/cover.png')).metadata(),
+  sharp(join(assetsRoot, 'home/cover.webp')).metadata()
+]);
 const assets: Asset[] = [
+  {
+    path: coverPng.width === coverWebp.width && coverPng.height === coverWebp.height ? 'home/cover.png' : 'home/cover.webp',
+    group: 'home',
+    quality: 80
+  },
+  { path: 'about-interests/hardware-acceleration-card.webp', group: 'about', maxWidth: 1400 },
+  { path: 'images/avatar.jpg', group: 'avatar', maxWidth: 256, maxHeight: 256 },
   { path: 'friends/portal-vortex.webp', group: 'friends' },
   { path: 'friends/portal-frame.png', group: 'friends' },
   { path: 'guestbook/terminal-frame.png', group: 'guestbook' },
@@ -60,6 +73,9 @@ const assets: Asset[] = [
   { path: 'home-textures/microscheme.png', group: 'home textures' },
   { path: 'home-textures/treadplate1.png', group: 'home textures' }
 ];
+for (const name of ['pointer', 'link', 'text', 'move', 'unavailable']) {
+  assets.push({ path: `cursors/${name}.cur`, group: 'cursors', format: 'png' });
+}
 for (const name of await readdir(join(assetsRoot, 'project-jar-specimens'))) {
   if (name.endsWith('.webp') && !name.endsWith(suffix)) {
     // Expanded vessel is at most 310px wide; its artwork occupies 72% (~223px).
@@ -74,10 +90,11 @@ for (const name of await readdir(join(assetsRoot, 'tool-icons'))) {
 
 const totals = new Map<string, { source: number; output: number; files: number }>();
 for (const asset of assets) {
+  if (selectedGroups.size && !selectedGroups.has(asset.group)) continue;
   const source = join(assetsRoot, asset.path);
   const input = await readFile(source);
   let pipeline;
-  if (extname(source) === '.ico') {
+  if (extname(source) === '.ico' || extname(source) === '.cur') {
     const { data, width, height } = icoPixels(input);
     pipeline = sharp(data, { raw: { width, height, channels: 4 } });
   } else {
@@ -88,12 +105,17 @@ for (const asset of assets) {
   if (asset.maxWidth) {
     pipeline = pipeline.resize(asset.maxWidth, asset.maxHeight, { fit: 'inside', withoutEnlargement: true });
   }
-  const output = source.slice(0, -extname(source).length) + suffix;
-  let encoded = await pipeline.clone().webp({ quality: asset.group === 'tool icons' ? 94 : 88, alphaQuality: 100, effort: 6 }).toBuffer();
-  if (asset.group === 'tool icons') {
-    // Flat-color icons often compress better losslessly, without introducing edge noise.
-    const lossless = await pipeline.webp({ lossless: true, effort: 6 }).toBuffer();
-    if (lossless.length < encoded.length) encoded = lossless;
+  const output = source.slice(0, -extname(source).length) + `-display-v1.${asset.format ?? 'webp'}`;
+  let encoded: Buffer;
+  if (asset.format === 'png') {
+    encoded = await pipeline.png({ compressionLevel: 9, adaptiveFiltering: true, palette: false }).toBuffer();
+  } else {
+    encoded = await pipeline.clone().webp({ quality: asset.quality ?? (asset.group === 'tool icons' ? 94 : 88), alphaQuality: 100, effort: 6 }).toBuffer();
+    if (asset.group === 'tool icons') {
+      // Flat-color icons often compress better losslessly, without introducing edge noise.
+      const lossless = await pipeline.webp({ lossless: true, effort: 6 }).toBuffer();
+      if (lossless.length < encoded.length) encoded = lossless;
+    }
   }
   await writeFile(output, encoded);
   const bytes = (await stat(output)).size;

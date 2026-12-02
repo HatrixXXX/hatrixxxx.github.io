@@ -28,7 +28,19 @@
 - HSTS preload：关闭
 - Browser Integrity Check：开启
 - Cloudflare 自动 DDoS 防护：开启
-- Bot Fight Mode、全站验证码、全站限流和自定义缓存规则：关闭
+- Bot Fight Mode、全站验证码和全站限流：关闭
+- Smart Tiered Caching（分层缓存）：开启
+- Early Hints：开启
+- HTTP/3 (with QUIC)：开启
+- Brotli：Cloudflare 默认开启
+- 自定义缓存规则（Cache Rules）：开启（2 条）
+
+1. `Cache Astro hashed assets`：
+   - 匹配：`(http.host eq "hatrix.site" and starts_with(http.request.uri.path, "/_astro/"))`
+   - Edge TTL 与 Browser TTL 均为 `1 year`（`max-age=31536000`）。
+2. `Cache HTML and public assets`：
+   - 匹配：`(http.host eq "hatrix.site" and not starts_with(http.request.uri.path, "/protected-content/") and not starts_with(http.request.uri.path, "/_astro/"))`
+   - Edge TTL 为 `10 minutes`，Browser TTL 尊重源站。
 
 全站响应头规则名为 `Security response headers`，包含：
 
@@ -68,7 +80,9 @@ curl.exe -sS -I https://hatrix.site/
 
 ## 发布与缓存
 
-当前没有自定义缓存规则，HTML 通常返回 `cf-cache-status: DYNAMIC`。正常 Pages 发布不需要全站清缓存。若单个静态资源在部署后仍旧，先核对 GitHub Pages 已完成部署，再只清理受影响 URL；不要默认执行全站 Purge Everything。
+HTML 与公开静态资源通过缓存规则命中边缘缓存（`cf-cache-status: HIT`，Edge TTL 为 10 分钟）；`/_astro/` 指纹资源的 Edge TTL 与 Browser TTL 均为 1 年；`/protected-content/` 保持 `cf-cache-status: DYNAMIC`，不做强制边缘缓存。
+
+正常 Pages 发布不默认执行全站 Purge Everything。若单页或单资源需要立即生效，先确认 GitHub Pages 已完成部署，再按 URL 清理。
 
 ## 变更和回退
 

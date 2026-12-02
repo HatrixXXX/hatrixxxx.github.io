@@ -109,20 +109,26 @@ function reconcileHorizontal(): void {
     observer.disconnect();
     proseObservers.delete(element);
   }
+  const selector = '.prose pre, .prose table, .prose .katex-display, .prose .mermaid';
+  const mountedElements = new Set(instances.map((entry) => entry.element));
+  const additions = [...document.querySelectorAll<HTMLElement>(selector)].filter((element) =>
+    !mountedElements.has(element) &&
+    !element.parentElement?.closest(selector) &&
+    element.scrollWidth > element.clientWidth + 1
+  );
+  const removals: number[] = [];
   for (let index = instances.length - 1; index >= 0; index--) {
     const entry = instances[index];
     if (entry.attribute === 'data-lenis-prevent-horizontal' &&
         (!entry.element.isConnected || entry.element.scrollWidth <= entry.element.clientWidth + 1)) {
-      destroyEntry(entry);
-      instances.splice(index, 1);
+      removals.push(index);
     }
   }
-  document.querySelectorAll<HTMLElement>('.prose pre, .prose table, .prose .katex-display, .prose .mermaid')
-    .forEach((element) => {
-      if (element.scrollWidth <= element.clientWidth + 1 ||
-          element.parentElement?.closest('.prose pre, .prose table, .prose .katex-display, .prose .mermaid')) return;
-      if (!instances.some((entry) => entry.element === element)) add(element, true);
-    });
+  for (const index of removals) {
+    destroyEntry(instances[index]);
+    instances.splice(index, 1);
+  }
+  for (const element of additions) add(element, true);
   for (const entry of instances) {
     if (entry.attribute === 'data-lenis-prevent-horizontal') entry.lenis.resize();
   }

@@ -126,6 +126,20 @@ function fakeProgress(s: State, target: number, ms = 2400): void {
 // ── Show / Complete ───────────────────────────────────────────────────────────
 
 let activeLoader: State | null = null;
+let shutterWarmupScheduled = false;
+
+function scheduleShutterWarmup(): void {
+  if (shutterWarmupScheduled) return;
+  shutterWarmupScheduled = true;
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (connection?.saveData) return;
+
+  const warmup = () => {
+    void waitForImageSource(new URL('/assets/transitions/mecha-shutter-v1.webp', location.href).href);
+  };
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(warmup);
+  else window.setTimeout(warmup, 1200);
+}
 
 function closeShutter(s: State): ReturnType<typeof createTimeline> | undefined {
   const left = s.el.querySelector<HTMLElement>('.pl-shutter-leaf--left');
@@ -207,6 +221,7 @@ function complete(s: State): void {
     delete document.documentElement.dataset.initialPageLoaderStartedAt;
     s.el.classList.remove('pl-visible', 'pl-done', 'pl-transition', 'pl-closed');
     s.el.innerHTML = '';
+    scheduleShutterWarmup();
   };
   s.cleanup = cleanup;
   if (s.mode === 'transition') {
@@ -230,7 +245,7 @@ function complete(s: State): void {
     return;
   }
   s.el.addEventListener('transitionend', cleanup, { once: true });
-  window.setTimeout(cleanup, 700); // transitionend 兜底
+  window.setTimeout(cleanup, 360); // transitionend 兜底
 }
 
 // ── 首页：等背景图、立绘终态和播放器布局就绪 ─────────────────────────────────
@@ -302,7 +317,9 @@ const ARTWORK_SELECTORS = [
 async function waitForPageArtwork(signal: AbortSignal): Promise<void> {
   if (signal.aborted) return;
   const images = [...document.images].filter((image) =>
-    !image.closest('[data-char-rig], [data-twikoo-comments]') && isInFirstView(image));
+    !image.closest('[data-char-rig], [data-character-fallback], [data-twikoo-comments]') &&
+    !(image.loading === 'lazy' && image.closest('.prose')) &&
+    isInFirstView(image));
   const backgrounds = new Set<string>();
   for (const element of document.querySelectorAll<HTMLElement>(ARTWORK_SELECTORS)) {
     if (!isInFirstView(element)) continue;
@@ -336,6 +353,7 @@ function getRemainingHomeDeadline(): number {
 function waitHomeDone(s: State): void {
   cancelHomeWait?.();
   const rig = document.querySelector<HTMLElement>('[data-char-rig]');
+  const fallback = document.querySelector<HTMLImageElement>('[data-character-fallback]');
   const player = document.querySelector<HTMLElement>('[data-music-player]');
   const controller = new AbortController();
   let settled = false;
@@ -380,11 +398,20 @@ function waitHomeDone(s: State): void {
     finish();
   }, HOME_READINESS_FAILURE_MS);
 
+  const characterReady = rig?.dataset.characterState === 'ready'
+    ? Promise.resolve()
+    : fallback
+      ? Promise.race([
+          waitForImages([fallback], undefined, controller.signal),
+          waitForState(rig, 'characterState', ['ready'], 'hatrix:character-state', controller.signal),
+        ])
+      : waitForState(rig, 'characterState', ['ready', 'error'], 'hatrix:character-state', controller.signal);
+
   void Promise.all([
     waitForBackground(true),
     document.fonts?.ready ?? Promise.resolve(),
     waitForPageArtwork(controller.signal),
-    waitForState(rig, 'characterState', ['ready', 'error'], 'hatrix:character-state', controller.signal),
+    characterReady,
     Promise.race([
       waitForState(player, 'layoutState', ['ready'], 'hatrix:player-layout-ready', controller.signal),
       accessoryDeadline,
@@ -499,7 +526,7 @@ function waitForProtectedGate(signal: AbortSignal): Promise<void> {
   });
 }
 
-function waitPageBackgroundDone(s: State, background: Promise<boolean>, minimumMs = 0): void {
+function waitPageBackgroundDone(s: State, background: Promise<boolean>): void {
   const wait = ++pageBackgroundWait;
   pageReadinessController?.abort();
   const controller = new AbortController();
@@ -525,7 +552,6 @@ function waitPageBackgroundDone(s: State, background: Promise<boolean>, minimumM
     waitForLabScene(controller.signal),
     waitForToolboxCubes(controller.signal),
     gateReady,
-    new Promise((resolve) => window.setTimeout(resolve, minimumMs)),
   ]);
   let deadline = 0;
   const failure = new Promise<void>((resolve) => {
@@ -634,7 +660,7 @@ function onPageLoad(): void {
     fakeProgress(s, 85);
     waitHomeDone(s);
   } else {
-    waitPageBackgroundDone(s, background!, 550);
+    waitPageBackgroundDone(s, background!);
   }
 }
 

@@ -100,11 +100,22 @@ export default defineConfig({
     build: {
       rollupOptions: {
         output: {
-          manualChunks(id) {
-            if (id.includes('node_modules/mermaid') || id.includes('node_modules/cytoscape') || id.includes('node_modules/dagre')) return 'mermaid';
-            if (id.includes('node_modules/katex')) return 'katex';
-            if (id.includes('node_modules/photoswipe')) return 'photoswipe';
-            if (id.includes('node_modules/sakana')) return 'sakana';
+          codeSplitting: {
+            groups: [
+              // Public entry points also use these helpers for dynamic imports.
+              {
+                name: 'bundle-helpers',
+                test: /^\0?(?:vite\/(?:preload-helper|modulepreload-polyfill)|rolldown[:\-]runtime|commonjsHelpers)(?:[./:?]|$)/,
+                priority: 10
+              },
+              {
+                name: 'mermaid',
+                test: /[/\\]node_modules[/\\](?:mermaid|cytoscape|(?:@dagrejs[/\\])?dagre)(?:[/\\]|$)/
+              },
+              { name: 'katex', test: /[/\\]node_modules[/\\]katex[/\\]/ },
+              { name: 'photoswipe', test: /[/\\]node_modules[/\\]photoswipe[/\\]/ },
+              { name: 'sakana', test: /[/\\]node_modules[/\\]sakana[/\\]/ }
+            ]
           }
         }
       }

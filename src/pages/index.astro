@@ -13,7 +13,7 @@ import '@fontsource/orbitron/latin-800.css';
 import '../styles/home-tiles.css';
 
 const clockTemplate = '0000/00/00 00:00:00';
-const homeBackground = '/assets/home/cover.webp';
+const homeBackground = '/assets/home/cover-display-v1.webp';
 const lowerLeftPlane = { width: 208, height: 88, corners: [[399, 708], [606, 696], [606, 784], [399, 796]] } as const;
 // The five lower-left cards share one affine plane with vertical sides and parallel top/bottom edges.
 const leftPanels = {
@@ -42,7 +42,6 @@ const rightPanels = {
 ---
 
 <BaseLayout title={SITE.title} pageKind="home">
-  <link rel="preload" href={homeBackground} as="image" />
   <main data-home-stage aria-labelledby="home-title" class="home-stage">
     <div class="home-canvas" data-home-canvas style={{ '--home-background-image': `url("${homeBackground}")` }}>
       <div class="character-space" data-home-character aria-hidden="true">

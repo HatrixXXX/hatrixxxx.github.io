@@ -167,7 +167,7 @@ const isCurrent = (href: string) => Astro.url.pathname === href;
   /* Cropped crosshair keeps its 48px artwork and centered hotspot; fallback matches the site's pointer size. */
   .header-inner :is(a[href], button:not(:disabled):not([aria-disabled='true'])) {
     cursor: pointer !important;
-    cursor: image-set(url('/assets/cursors/link-nav.png') 2x) 24 24, image-set(url('/assets/cursors/pointer.cur') 2x) 2 3, pointer !important;
+    cursor: image-set(url('/assets/cursors/link-nav.png') 2x) 24 24, image-set(url('/assets/cursors/pointer-display-v1.png') 2x) 2 3, pointer !important;
   }
 
   .desktop-nav ul,

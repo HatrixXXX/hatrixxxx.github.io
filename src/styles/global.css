@@ -126,16 +126,16 @@ button {
 /* Use the published Endfield cursor set throughout the site. */
 html,
 body {
-  cursor: url('/assets/cursors/pointer.cur') 4 5, auto;
-  cursor: image-set(url('/assets/cursors/pointer.cur') 2x) 2 3, auto;
+  cursor: url('/assets/cursors/pointer-display-v1.png') 4 5, auto;
+  cursor: image-set(url('/assets/cursors/pointer-display-v1.png') 2x) 2 3, auto;
 }
 
 a[href],
 button,
 [role='button'],
 summary {
-  cursor: url('/assets/cursors/link.cur') 47 80, pointer !important;
-  cursor: image-set(url('/assets/cursors/link.cur') 2x) 24 40, pointer !important;
+  cursor: url('/assets/cursors/link-display-v1.png') 47 80, pointer !important;
+  cursor: image-set(url('/assets/cursors/link-display-v1.png') 2x) 24 40, pointer !important;
 }
 
 input:not([type]),
@@ -147,14 +147,14 @@ input[type='search'],
 input[type='url'],
 textarea,
 [contenteditable='true'] {
-  cursor: url('/assets/cursors/text.cur') 47 78, text !important;
-  cursor: image-set(url('/assets/cursors/text.cur') 2x) 24 39, text !important;
+  cursor: url('/assets/cursors/text-display-v1.png') 47 78, text !important;
+  cursor: image-set(url('/assets/cursors/text-display-v1.png') 2x) 24 39, text !important;
 }
 
 [draggable='true'],
 [data-post-rail] {
-  cursor: url('/assets/cursors/move.cur') 48 80, move !important;
-  cursor: image-set(url('/assets/cursors/move.cur') 2x) 24 40, move !important;
+  cursor: url('/assets/cursors/move-display-v1.png') 48 80, move !important;
+  cursor: image-set(url('/assets/cursors/move-display-v1.png') 2x) 24 40, move !important;
 }
 
 button:disabled,
@@ -162,13 +162,12 @@ input:disabled,
 textarea:disabled,
 select:disabled,
 [aria-disabled='true'] {
-  cursor: url('/assets/cursors/unavailable.cur') 47 80, not-allowed !important;
-  cursor: image-set(url('/assets/cursors/unavailable.cur') 2x) 24 40, not-allowed !important;
+  cursor: url('/assets/cursors/unavailable-display-v1.png') 47 80, not-allowed !important;
+  cursor: image-set(url('/assets/cursors/unavailable-display-v1.png') 2x) 24 40, not-allowed !important;
 }
 
 [aria-busy='true'] {
-  cursor: url('/assets/cursors/busy.ani') 48 80, wait !important;
-  cursor: image-set(url('/assets/cursors/busy.ani') 2x) 24 40, wait !important;
+  cursor: wait !important;
 }
 
 [data-magnetic-frame] {

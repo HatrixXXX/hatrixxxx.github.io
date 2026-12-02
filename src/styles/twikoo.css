@@ -162,8 +162,8 @@
 
 .twikoo-comments :is(.tk-sort-item, .tk-action, .tk-comments-actions .tk-icon.__comments, .tk-comments-search),
 .twikoo-comments[data-twikoo-variant='guestbook'] .tk-comment {
-  cursor: url('/assets/cursors/link.cur') 47 80, pointer !important;
-  cursor: image-set(url('/assets/cursors/link.cur') 2x) 24 40, pointer !important;
+  cursor: url('/assets/cursors/link-display-v1.png') 47 80, pointer !important;
+  cursor: image-set(url('/assets/cursors/link-display-v1.png') 2x) 24 40, pointer !important;
 }
 
 .twikoo-comments .tk-comments-title,
@@ -357,7 +357,7 @@
 }
 
 .twikoo-comments .tk-comment.tk-master > .tk-avatar {
-  background: url('/assets/images/avatar.jpg') center 25% / cover no-repeat;
+  background: url('/assets/images/avatar-display-v1.webp') center 25% / cover no-repeat;
   border: 1px solid rgb(255 210 0 / 55%);
 }
 

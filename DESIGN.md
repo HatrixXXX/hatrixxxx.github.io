@@ -257,7 +257,7 @@ AI-Infra 的视觉线索对应具体部件：左侧平板诊断屏显示机体�
 
 ### Page transitions
 
-直接打开或刷新任意页面时显示原有圆环 splash，并等待首屏图片、背景和字体就绪；首页还要等待人物分块和播放器布局。同源页面的客户端跳转使用 `public/assets/transitions/mecha-shutter-v1.webp`：同一张图从中线分为左右两瓣，约 460ms 内从屏幕两侧闭合；目标页交换后，等待资源、场景首帧或加锁页的权限恢复终态，再让两瓣沿原路径展开。导航取消时遮罩收回。切换到后台时动画直接到位，页面请求和资源等待继续；切回标签页不清除仍在进行的导航。图片沿用最初生成的带轻微使用痕迹版本，以 WebP quality 90 重新编码，保留原尺寸。手机上按视口裁切图片，保留中央接缝；减少动态效果时直接闭合和打开，不播放滑移动画。
+直接打开或刷新任意页面时显示原有圆环 splash，并等待首屏图片、背景和字体就绪；首页等待背景 `cover-display-v1.webp`、完整静态立绘 `hatrix-character-v5-fallback.webp`、字体和播放器布局后，以约 220ms 淡出；缓存中的人物分块若先就绪，也可直接进入首页。同源页面的客户端跳转使用 `public/assets/transitions/mecha-shutter-v1.webp`：同一张图从中线分为左右两瓣，约 460ms 内从屏幕两侧闭合；目标页交换后，等待资源、场景首帧或加锁页的权限恢复终态，再让两瓣沿原路径展开。导航取消时遮罩收回。切换到后台时动画直接到位，页面请求和资源等待继续；切回标签页不清除仍在进行的导航。图片沿用最初生成的带轻微使用痕迹版本，以 WebP quality 90 重新编码，保留原尺寸。手机上按视口裁切图片，保留中央接缝；减少动态效果时直接闭合和打开，不播放滑移动画。
 
 ### Cards / Containers
 
@@ -303,8 +303,8 @@ AI-Infra 的视觉线索对应具体部件：左侧平板诊断屏显示机体�
 
 | 素材 | 页面使用路径 | 来源与现行说明 |
 | --- | --- | --- |
-| v5 立绘分块 | `public/assets/home/character-parts/*.webp`，坐标和尺寸见 `src/data/character-parts.ts` | 分块源 PNG 位于 `public/assets/home/character-parts-source/`；`public/assets/home/hatrix-character-v5.png` 是合成和视觉核对基准 |
-| 首页测试舱背景 | `public/assets/home/cover.webp` | v8 去吊灯版本，以低对比环境光和灰紫色调衔接人物；同目录 `cover.png` 为原图 |
+| v5 立绘分块 | `public/assets/home/character-parts/*.webp`，坐标和尺寸见 `src/data/character-parts.ts` | 29 张运行时分块以 WebP quality 85、alphaQuality 100 压缩，保持裁剪尺寸与无损透明通道；分块源 PNG 位于 `public/assets/home/character-parts-source/`；`public/assets/home/hatrix-character-v5.png` 是合成和视觉核对基准 |
+| 首页测试舱背景 | `public/assets/home/cover-display-v1.webp` | v8 去吊灯版本，以低对比环境光和灰紫色调衔接人物；以 WebP quality 80 编码，保持 1672×941；同目录 `cover.png` 原图与 `cover.webp` 保留不动 |
 | 其他页面背景 | `public/assets/backgrounds/background.webp` | 用户选定的独立内页背景，以 WebP quality 90 编码，尺寸保持 1672×941；同目录 `background.png` 保留为原图 |
 | 加锁门禁素材 | `public/assets/protected-gate/*.webp` | 锁芯冠件、背板金属、密码槽、深色机械按钮与勾选框金属座均为本项目原创位图，经 Sharp 优化；文字和操作状态实时渲染，新版按钮源图和提示词见 `docs/design-references/protected-gate-button/` |
 | 作品橱窗机械平台与玻璃罐 | `public/assets/projects/project-cabinet-*.webp` | 平台后层、罐壳前层 |
@@ -319,7 +319,7 @@ AI-Infra 的视觉线索对应具体部件：左侧平板诊断屏显示机体�
 | 首页选用纹理 | `public/assets/home-textures/*.png`、`public/assets/home-textures/blue-metal-plate.jpg` | nublet 的防滑钢板和 Poly Haven 的蓝灰涂装钢板为 CC0；HorrorPen 的电路纹理为 CC BY 3.0。来源与许可见 `public/third-party-notices.txt` |
 | 站点默认分享图 | `public/assets/home/cover.webp` | 首页工坊背景用于默认社交分享图片；无题图博客卡片另用机械封面 |
 
-无 JavaScript 时由 `<noscript>` 显示 v5 原图生成的静态 WebP，位置为 `(380, 55)`、宽 714 个设计像素；正常运行时只加载分块人物。回退内容不内嵌样式，样式仍由组件输出。
+首页直接显示由 v5 原图生成的完整静态立绘 `hatrix-character-v5-fallback.webp`，位置为 `(380, 55)`、宽 714 个设计像素；无 JavaScript 时同样可见。29 张压缩分块在后台全部就绪后，于同一帧原地接管呼吸动效并隐藏静态图。样式仍由组件输出。光标运行时使用与原 `.cur` 同像素、同热点的轻量 PNG 派生文件，原 `.cur` 保留不动。
 
 素材路径是来源记录，不授权重新生成或修改已选定 PNG 的像素、元数据与哈希。保留的紧凑 Hero 复用工坊背景裁切，真实文章封面与正文图片保持原内容。首页卡片使用本地 PNG 与 SVG 纹理；加锁门禁使用透明锁芯冠件与四件轻量材质 WebP，其余面板材质仍由 CSS/SVG 完成，没有新增运行时依赖。
 

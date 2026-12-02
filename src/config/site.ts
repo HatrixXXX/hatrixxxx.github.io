@@ -6,7 +6,7 @@ export const SITE = {
   author: {
     name: 'Hatrix',
     email: '3113624526@qq.com',
-    avatar: '/assets/images/avatar.jpg'
+    avatar: '/assets/images/avatar-display-v1.webp'
   },
   socials: [
     { id: 'rss', label: 'RSS', url: '/rss.xml', color: '#f59e0b' },

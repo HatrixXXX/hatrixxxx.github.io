@@ -67,7 +67,7 @@ export function mountToolCube(root: HTMLElement): () => void {
   let layoutRequest = 0;
   let preparedLayout: Layout | undefined;
   let cubes: THREE.Group[] = [];
-  let liftCubes: THREE.Group[] = [];
+  const liftCubes: Array<THREE.Group | undefined> = [];
   const cubeRestY: number[] = [];
   const liftAnimations = new Map<number, ReturnType<typeof animate>>();
   const liftStartedAt = new Map<number, number>();
@@ -135,6 +135,15 @@ export function mountToolCube(root: HTMLElement): () => void {
   scene.add(rimLight);
   liftScene.add(keyLight.clone(), rimLight.clone());
 
+  const ensureLiftCube = (index: number): THREE.Group => {
+    const existing = liftCubes[index];
+    if (existing) return existing;
+    const cube = cubes[index].clone(true);
+    liftCubes[index] = cube;
+    liftGroup.add(cube);
+    return cube;
+  };
+
   const renderPreview = () => {
     const shell = preparedLayout && shellTextures[preparedLayout];
     if (!shell) {
@@ -144,13 +153,18 @@ export function mountToolCube(root: HTMLElement): () => void {
     const originalVisibility = cubes.map((cube) => cube.visible);
     const raised = cubes.map((cube, index) => cube.visible && cube.position.y > cubeRestY[index] + 0.001);
     shellMaterial.map = shell;
-    liftCubes.forEach((liftCube, index) => {
-      liftCube.visible = raised[index];
-      if (!raised[index]) return;
-      liftCube.position.copy(cubes[index].position);
-      liftCube.quaternion.copy(cubes[index].quaternion);
-      liftCube.scale.copy(cubes[index].scale);
-      cubes[index].visible = false;
+    cubes.forEach((cube, index) => {
+      if (!raised[index]) {
+        const liftCube = liftCubes[index];
+        if (liftCube) liftCube.visible = false;
+        return;
+      }
+      const liftCube = ensureLiftCube(index);
+      liftCube.visible = true;
+      liftCube.position.copy(cube.position);
+      liftCube.quaternion.copy(cube.quaternion);
+      liftCube.scale.copy(cube.scale);
+      cube.visible = false;
     });
     renderer.autoClear = false;
     renderer.clear();
@@ -431,12 +445,6 @@ export function mountToolCube(root: HTMLElement): () => void {
       }
       group.add(cube);
       return cube;
-    });
-    liftCubes = cubes.map((cube) => {
-      const lifted = cube.clone(true);
-      lifted.visible = false;
-      liftGroup.add(lifted);
-      return lifted;
     });
     insertTopDetail = loadedTopDetail;
     insertSlotDetail = loadedSlotDetail;
@@ -817,6 +825,8 @@ export function mountToolCube(root: HTMLElement): () => void {
     liftReturnTimers.clear();
     liftAnimations.forEach((motion) => motion.cancel());
     liftAnimations.clear();
+    liftGroup.clear();
+    liftCubes.length = 0;
     controls.dispose();
     ownedTextures.forEach((texture) => texture.dispose());
     shellPlane.geometry.dispose();

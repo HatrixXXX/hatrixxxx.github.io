@@ -16,6 +16,7 @@ const { post, rel, direction, ...attributes } = Astro.props;
   {...attributes}
   href={postPath(post.data.legacySlug)}
   rel={rel}
+  data-astro-prefetch="hover"
 >
   {
     direction ? (
