@@ -217,6 +217,8 @@ export const playlist: readonly Track[] = [
 
 博客、随笔和秘境的封面与正文图片默认上传公开仓库 `HatrixXXX/Hatrix-s-Blog-Image`，使用批准的固定提交 URL。图片公开可访问，随笔和秘境的页面锁只保护文本及解锁后挂载的图片引用，不保护图床文件。上传完成并替换引用后，可删除对应本地原文件；不要改动首页人物、背景等其他已选素材。上传前先压成 WebP（长边不超过 1600px），图床某个提交的整棵目录树超过 50MB 时，jsDelivr 会对该提交返回 403，所以要及时删除网站已不用的图。
 
+Cloudflare 缓存规则让 `/assets/*` 在边缘缓存 1 年、浏览器缓存 1 天；部署流程最后一步用仓库 Secret `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ZONE_ID` 清空 Cloudflare 缓存，原地替换素材无需改名，访客浏览器里的旧素材最多保留 1 天。
+
 换封面或增删图片后，双击 `push-posts.cmd` 即可提交和推送内容。新增图床提交时，将获批的完整 commit SHA 加到 [图床白名单](src/lib/safe-url.ts)，并先推送站点仓库。Astro 从这份清单生成 jsDelivr 和 GitHub Raw 的精确路径规则。
 
 统一默认封面由 `src/config/article-images.ts` 的 `DEFAULT_ARTICLE_COVER` 提供，地址为 `https://cdn.jsdelivr.net/gh/HatrixXXX/Hatrix-s-Blog-Image@c5bac582e03e83868948354648d0b478799e7393/img/article-covers/default-cover.webp`，不再保留本地默认封面文件。当前秘境封面也使用批准的图床地址，图片内容和视觉样式不变。
