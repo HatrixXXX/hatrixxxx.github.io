@@ -119,6 +119,7 @@ article[data-post] .prose {
 }
 
 .prose img {
+  height: auto;
   border-radius: var(--radius-control);
 }
 

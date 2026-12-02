@@ -5,6 +5,7 @@ import readingTime from 'reading-time';
 import { DEFAULT_ARTICLE_COVER } from '@/config/article-images';
 import type { PostEntry } from '@/lib/content';
 import { coverThumbnailSource } from '@/lib/cover-thumbnail-source';
+import { estimatePostCardTitleWidthEm } from '@/lib/post-card-title';
 import { sanctuaryPath } from '@/lib/sanctuary';
 import { postPath } from '@/lib/urls';
 
@@ -16,6 +17,7 @@ type Props = ({ post: PostEntry; sanctuary?: never } | { sanctuary: CollectionEn
 const { post, sanctuary, index = 0, total = 1 } = Astro.props;
 const href = post ? postPath(post.data.legacySlug) : sanctuaryPath(sanctuary!.id);
 const title = post?.data.title ?? sanctuary!.data.title;
+const titleWidthEm = estimatePostCardTitleWidthEm(title);
 const summary = post?.data.summary ?? sanctuary!.data.summary;
 const pubDate = post?.data.pubDate ?? sanctuary!.data.pubDate;
 const body = post ? post.body : sanctuary!.body;
@@ -62,8 +64,8 @@ const initialOffset = index - (total > 1 ? 0.5 : 0);
       <time datetime={pubDate.toISOString()}>{published}</time>
     </div>
     <div class="post-card-body">
-      <h2>
-        <a href={href}>
+      <h2 style={`--title-width-em: ${titleWidthEm}`}>
+        <a href={href} data-astro-prefetch="hover">
           {title}
         </a>
       </h2>
@@ -191,6 +193,9 @@ const initialOffset = index - (total > 1 ? 0.5 : 0);
   }
 
   .post-card-content {
+    --title-line-width: calc(var(--card-w, min(1120px, calc(100vw - 7rem))) * 0.505 - 3rem);
+    --title-base-size: clamp(1.25rem, 2vw, 1.8rem);
+    --title-min-size: 0.875rem;
     --info-panel-bg: #1e3637ed;
     --info-panel-active: #1e3637f5;
     --info-panel-hover: #2c5656f5;
@@ -311,7 +316,10 @@ const initialOffset = index - (total > 1 ? 0.5 : 0);
   h2 {
     margin: 0;
     color: var(--color-heading);
-    font-size: clamp(1.25rem, 2vw, 1.8rem);
+    font-size: max(
+      var(--title-min-size),
+      min(var(--title-base-size), calc(var(--title-line-width) / var(--title-width-em, 1)))
+    );
     font-weight: 650;
     line-height: 1.35;
     overflow-wrap: anywhere;
@@ -370,6 +378,9 @@ const initialOffset = index - (total > 1 ? 0.5 : 0);
 
   @media (max-width: 1050px) and (min-width: 721px) {
     .post-card-content {
+      --title-line-width: calc(var(--card-w, calc(100vw - 3rem)) * 0.505 - 2rem);
+      --title-base-size: clamp(1.05rem, 2vw, 1.4rem);
+      --title-min-size: 0.82rem;
       padding: 0.35rem 1rem;
       gap: 0;
     }
@@ -385,10 +396,6 @@ const initialOffset = index - (total > 1 ? 0.5 : 0);
 
     .post-card-footer {
       padding-top: 0.15rem;
-    }
-
-    h2 {
-      font-size: clamp(1.05rem, 2vw, 1.4rem);
     }
 
     .post-card-excerpt {
@@ -434,6 +441,9 @@ const initialOffset = index - (total > 1 ? 0.5 : 0);
 
     .post-card-content,
     .post-card:nth-child(even) .post-card-content {
+      --title-line-width: calc(var(--card-w, min(360px, calc(100vw - 2rem))) * 0.764 - 2.1rem);
+      --title-base-size: clamp(1.05rem, 4.5vw, 1.4rem);
+      --title-min-size: 0.85rem;
       inset: 52% 11.8% 10.5%;
       padding: 0.52rem 1.05rem;
       gap: 0;
@@ -460,7 +470,6 @@ const initialOffset = index - (total > 1 ? 0.5 : 0);
     }
 
     h2 {
-      font-size: clamp(1.05rem, 4.5vw, 1.4rem);
       -webkit-line-clamp: 2;
     }
 
